@@ -29,14 +29,14 @@ export default function Navigation() {
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   const navItems = [
-    { href: '/', label: 'Overview', icon: LayoutDashboard },
-    { href: '/profile', label: 'Profile', icon: User },
-    { href: '/skill-gaps', label: 'Skill Gaps', icon: Target },
-    { href: '/learning-plan', label: 'Learning Plan', icon: CalendarDays },
-    { href: '/projects', label: 'Projects', icon: FolderGit2 },
-    { href: '/mock-interview', label: 'Mock Interview', icon: AudioWaveform },
-    { href: '/progress', label: 'Progress', icon: TrendingUp },
-    { href: '/applications', label: 'Applications', icon: Send },
+    { href: '/', label: 'Overview', icon: LayoutDashboard, description: 'View your transition progress and next best action' },
+    { href: '/profile', label: 'Profile', icon: User, description: 'Translates background and resume into transferable skills' },
+    { href: '/skill-gaps', label: 'Skill Gaps', icon: Target, description: 'Compares your skills against target job postings' },
+    { href: '/learning-plan', label: 'Learning Plan', icon: CalendarDays, description: 'Weekly study schedule and hands-on curriculum' },
+    { href: '/projects', label: 'Projects', icon: FolderGit2, description: 'Portfolio capstones proving proof of competence' },
+    { href: '/mock-interview', label: 'Mock Interview', icon: AudioWaveform, description: 'Practice domain interview questions aloud' },
+    { href: '/progress', label: 'Progress', icon: TrendingUp, description: 'Track study hours and adapt your plan' },
+    { href: '/applications', label: 'Applications', icon: Send, description: 'Track job submissions and response rates' },
   ];
 
   // Close user dropdown when clicking outside
@@ -89,6 +89,7 @@ export default function Navigation() {
                 <Link
                   key={item.href}
                   href={item.href}
+                  title={`${item.label}: ${item.description}`}
                   className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs transition-colors ${
                     isActive
                       ? 'bg-slate-100 dark:bg-slate-800 font-semibold text-slate-900 dark:text-white shadow-2xs'
@@ -242,14 +243,19 @@ export default function Navigation() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition-colors ${
+                  className={`flex items-start gap-3 px-3 py-2.5 rounded-xl text-sm transition-colors ${
                     isActive
                       ? 'bg-slate-100 dark:bg-slate-800 font-semibold text-slate-900 dark:text-white'
-                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100'
+                      : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
-                  <Icon size={18} className={`w-4 h-4 shrink-0 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`} />
-                  <span>{item.label}</span>
+                  <Icon size={18} className={`w-4 h-4 shrink-0 mt-0.5 ${isActive ? 'text-indigo-600 dark:text-indigo-400' : 'text-slate-400'}`} />
+                  <div className="min-w-0">
+                    <span className="block font-semibold">{item.label}</span>
+                    <span className="block text-[11px] text-slate-500 dark:text-slate-400 font-normal truncate mt-0.5">
+                      {item.description}
+                    </span>
+                  </div>
                 </Link>
               );
             })}

@@ -3,14 +3,15 @@
 import Link from 'next/link';
 import { 
   ArrowRight, 
-  Briefcase, 
   CalendarDays, 
   Send, 
   CheckCircle2, 
   AlertTriangle, 
   FolderGit2,
   Target,
-  AudioWaveform
+  AudioWaveform,
+  User,
+  TrendingUp
 } from 'lucide-react';
 import { useAppState } from '@/lib/storage';
 import { useAuth } from '@/context/AuthContext';
@@ -88,6 +89,87 @@ export default function DashboardPage() {
   }
 
   const ActionIcon = nextAction.icon;
+  const portfolioProjectsCount = learningPlan?.portfolioProjects?.length || 0;
+
+  const functionsList = [
+    {
+      title: 'Profile',
+      category: 'Background',
+      icon: User,
+      description: 'Translates your background and resume into target-role transferable skills.',
+      dataLine: (profile?.transferableSkills || []).length > 0
+        ? `${profile.transferableSkills.length} translated skills identified`
+        : '0 skills translated • Ready to parse resume',
+      ctaText: 'Open Profile',
+      href: '/profile',
+    },
+    {
+      title: 'Skill Gaps',
+      category: 'Market Fit',
+      icon: Target,
+      description: 'Compares your background against real job postings to uncover critical gaps.',
+      dataLine: jobPostings.length > 0
+        ? `${jobPostings.length} postings added • ${skillGapMap.overallMatchPercentage || 0}% match rate`
+        : '0 postings added • Add job descriptions',
+      ctaText: 'View Skill Gaps',
+      href: '/skill-gaps',
+    },
+    {
+      title: 'Learning Plan',
+      category: 'Curriculum',
+      icon: CalendarDays,
+      description: 'Builds a structured week-by-week study curriculum tailored to your hours.',
+      dataLine: totalTasks > 0
+        ? `${completedTasks} of ${totalTasks} tasks done (${taskProgressPercent}%)`
+        : '0 tasks scheduled • Ready to generate plan',
+      ctaText: 'Open Learning Plan',
+      href: '/learning-plan',
+    },
+    {
+      title: 'Projects',
+      category: 'Portfolio',
+      icon: FolderGit2,
+      description: 'Guides hands-on capstone portfolio projects to prove your domain capabilities.',
+      dataLine: portfolioProjectsCount > 0
+        ? `${portfolioProjectsCount} capstone projects available`
+        : (learningPlan?.portfolioProject?.title ? '1 capstone project assigned' : '0 active projects • Unlocks with plan'),
+      ctaText: 'View Projects',
+      href: '/projects',
+    },
+    {
+      title: 'Mock Interview',
+      category: 'Interview Prep',
+      icon: AudioWaveform,
+      description: 'Simulates spoken domain interview questions with scored feedback and rewrites.',
+      dataLine: (interviews || []).length > 0
+        ? `${interviews.length} practice sessions completed`
+        : '0 sessions scored • Ready for first practice',
+      ctaText: 'Practice Interview',
+      href: '/mock-interview',
+    },
+    {
+      title: 'Progress',
+      category: 'Tracking',
+      icon: TrendingUp,
+      description: 'Monitors completed study hours, task milestones, and adapts your schedule.',
+      dataLine: (learningPlan?.weeks || []).length > 0
+        ? `${(learningPlan.weeks || []).reduce((acc, w) => acc + (w.hoursNeeded || 10), 0)} planned study hours across ${totalTasks} tasks`
+        : '0 study hours logged • Track weekly pace',
+      ctaText: 'View Progress',
+      href: '/progress',
+    },
+    {
+      title: 'Applications',
+      category: 'Pipeline',
+      icon: Send,
+      description: 'Organizes submitted roles, recruiter contacts, and tracks response rates.',
+      dataLine: applications.length > 0
+        ? `${applications.length} applications logged (${applications.filter(a => a.status === 'Screen' || a.status === 'Interview' || a.status === 'Offer').length} responses)`
+        : '0 applications logged • Start tracking pipeline',
+      ctaText: 'Track Applications',
+      href: '/applications',
+    },
+  ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -189,121 +271,65 @@ export default function DashboardPage() {
         </Link>
       </section>
 
-      {/* 3. 4 STATUS METRIC CARDS */}
-      <section 
-        aria-label="Key Metrics"
-        className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-stretch"
-      >
-        {/* Card 1: Background */}
-        <article className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between h-full transition-colors">
+      {/* 3. CORE FUNCTIONS & DATA TOOLKIT */}
+      <section aria-label="Core Functions" className="space-y-4">
+        <div className="flex items-center justify-between">
           <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                Background
-              </span>
-            </div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-3">
-              {(profile?.transferableSkills || []).length}
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Translated skills
+            <h2 className="text-lg font-bold text-slate-900 dark:text-white">
+              Coach Functions
+            </h2>
+            <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Explore your career transition toolkit and live data across every function.
             </p>
           </div>
-          <Link 
-            href="/profile" 
-            className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300"
-          >
-            <span>Edit Profile</span>
-            <ArrowRight size={14} className="w-3.5 h-3.5 shrink-0" />
-          </Link>
-        </article>
+        </div>
 
-        {/* Card 2: Job Market */}
-        <article className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between h-full transition-colors">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                Job Postings
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0">
-                <Briefcase size={16} className="w-3.5 h-3.5 shrink-0" />
-              </div>
-            </div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-3">
-              {(jobPostings || []).length}
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              Target postings added
-            </p>
-          </div>
-          <Link 
-            href="/skill-gaps" 
-            className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-800 dark:hover:text-emerald-300"
-          >
-            <span>View Skill Gaps</span>
-            <ArrowRight size={14} className="w-3.5 h-3.5 shrink-0" />
-          </Link>
-        </article>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 items-stretch">
+          {functionsList.map((fn) => {
+            const Icon = fn.icon;
+            return (
+              <article
+                key={fn.title}
+                className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between h-full transition-colors hover:border-slate-300 dark:hover:border-slate-700"
+              >
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
+                        <Icon size={16} />
+                      </div>
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                        {fn.title}
+                      </h3>
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                      {fn.category}
+                    </span>
+                  </div>
 
-        {/* Card 3: Learning Plan */}
-        <article className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between h-full transition-colors">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                Learning Plan
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 flex items-center justify-center shrink-0">
-                <CalendarDays size={16} className="w-3.5 h-3.5 shrink-0" />
-              </div>
-            </div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-3">
-              {taskProgressPercent}%
-            </div>
-            <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 mt-2 overflow-hidden">
-              <div 
-                className="bg-purple-600 dark:bg-purple-500 h-1.5 rounded-full transition-all duration-500" 
-                style={{ width: `${taskProgressPercent}%` }}
-              />
-            </div>
-            <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-1">
-              {completedTasks} of {totalTasks} tasks done
-            </p>
-          </div>
-          <Link 
-            href="/learning-plan" 
-            className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300"
-          >
-            <span>Open Learning Plan</span>
-            <ArrowRight size={14} className="w-3.5 h-3.5 shrink-0" />
-          </Link>
-        </article>
+                  {/* One line about the function */}
+                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    {fn.description}
+                  </p>
 
-        {/* Card 4: Outcomes */}
-        <article className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between h-full transition-colors">
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider">
-                Applications
-              </span>
-              <div className="w-7 h-7 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0">
-                <Send size={16} className="w-3.5 h-3.5 shrink-0" />
-              </div>
-            </div>
-            <div className="text-2xl font-bold text-slate-900 dark:text-white mt-3">
-              {applications.length}
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">
-              {applications.length === 1 ? '1 application logged' : `${applications.length} applications logged`}
-            </p>
-          </div>
-          <Link 
-            href="/applications" 
-            className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-amber-600 dark:text-amber-400 hover:text-amber-800 dark:hover:text-amber-300"
-          >
-            <span>Track Applications</span>
-            <ArrowRight size={14} className="w-3.5 h-3.5 shrink-0" />
-          </Link>
-        </article>
+                  {/* A little data in one line for the user */}
+                  <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-200">
+                    <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
+                    <span className="truncate">{fn.dataLine}</span>
+                  </div>
+                </div>
+
+                <Link
+                  href={fn.href}
+                  className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
+                >
+                  <span>{fn.ctaText}</span>
+                  <ArrowRight size={14} className="w-3.5 h-3.5 shrink-0" />
+                </Link>
+              </article>
+            );
+          })}
+        </div>
       </section>
 
       {/* 4. 2-COLUMN SPLIT: SKILLS VS. GAPS MATRIX */}
