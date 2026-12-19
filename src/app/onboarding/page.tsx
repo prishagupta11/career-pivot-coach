@@ -24,7 +24,6 @@ import {
   isValidYearsOfExperience,
 } from '@/lib/pivotRoles';
 import {
-  Compass,
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
@@ -590,9 +589,12 @@ export default function OnboardingPage() {
       <header className="sticky top-0 z-30 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-xs">
-              <Compass size={18} className="w-4 h-4" />
-            </div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-mark.png"
+              alt="Career Pivot Coach"
+              className="w-8 h-8 rounded-xl object-contain shrink-0"
+            />
             <div>
               <span className="font-bold text-slate-900 dark:text-white text-sm tracking-tight block">
                 Career Pivot Coach

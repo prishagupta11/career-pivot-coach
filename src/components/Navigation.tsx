@@ -11,7 +11,6 @@ import {
   AudioWaveform, 
   TrendingUp, 
   Send,
-  Compass,
   LayoutDashboard,
   Menu,
   X,
@@ -95,9 +94,12 @@ export default function Navigation() {
           {/* ZONE 1 (LEFT): Product Logo & Brand Title */}
           <div className="flex items-center gap-3 shrink-0">
             <Link href="/" className="flex items-center gap-2.5 group">
-              <div className="w-8 h-8 rounded-xl bg-[#2563EB] dark:bg-[#06B6D4] flex items-center justify-center text-white dark:text-[#0B1120] shadow-xs group-hover:scale-105 transition-transform shrink-0">
-                <Compass size={18} className="w-4 h-4 shrink-0" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-mark.png"
+                alt="Career Pivot Coach"
+                className="w-8 h-8 rounded-xl object-contain group-hover:scale-105 transition-transform shrink-0"
+              />
               <span className="font-bold text-[#0F172A] dark:text-[#F1F5F9] text-base tracking-tight group-hover:text-[#2563EB] dark:group-hover:text-[#06B6D4] transition-colors">
                 Career Pivot Coach
               </span>

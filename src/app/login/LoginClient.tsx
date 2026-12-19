@@ -4,7 +4,6 @@ import { useState, useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { 
-  Compass, 
   Mic, 
   Target, 
   Award, 
@@ -82,9 +81,12 @@ export default function LoginClient() {
           {/* Logo & Headline */}
           <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <div className="w-11 h-11 rounded-2xl bg-[#2563EB] dark:bg-[#06B6D4] text-white dark:text-[#0B1120] flex items-center justify-center shadow-sm">
-                <Compass className="w-6 h-6" />
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/logo-mark.png"
+                alt="Career Pivot Coach"
+                className="w-11 h-11 rounded-2xl object-contain shrink-0"
+              />
               <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                 Career Pivot Coach
               </h1>
