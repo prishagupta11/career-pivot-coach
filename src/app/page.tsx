@@ -99,7 +99,7 @@ export default function DashboardPage() {
       description: 'Translates your background and resume into target-role transferable skills.',
       dataLine: (profile?.transferableSkills || []).length > 0
         ? `${profile.transferableSkills.length} translated skills identified`
-        : '0 skills translated • Ready to parse resume',
+        : 'Ready to parse resume',
       ctaText: 'Open Profile',
       href: '/profile',
     },
@@ -110,7 +110,7 @@ export default function DashboardPage() {
       description: 'Compares your background against real job postings to uncover critical gaps.',
       dataLine: jobPostings.length > 0
         ? `${jobPostings.length} postings added • ${skillGapMap.overallMatchPercentage || 0}% match rate`
-        : '0 postings added • Add job descriptions',
+        : 'Add target job postings',
       ctaText: 'View Skill Gaps',
       href: '/skill-gaps',
     },
@@ -121,7 +121,7 @@ export default function DashboardPage() {
       description: 'Builds a structured week-by-week study curriculum tailored to your hours.',
       dataLine: totalTasks > 0
         ? `${completedTasks} of ${totalTasks} tasks done (${taskProgressPercent}%)`
-        : '0 tasks scheduled • Ready to generate plan',
+        : 'Ready to generate plan',
       ctaText: 'Open Learning Plan',
       href: '/learning-plan',
     },
@@ -132,7 +132,7 @@ export default function DashboardPage() {
       description: 'Guides hands-on capstone portfolio projects to prove your domain capabilities.',
       dataLine: portfolioProjectsCount > 0
         ? `${portfolioProjectsCount} capstone projects available`
-        : (learningPlan?.portfolioProject?.title ? '1 capstone project assigned' : '0 active projects • Unlocks with plan'),
+        : (learningPlan?.portfolioProject?.title ? '1 capstone project assigned' : 'Unlocks with learning plan'),
       ctaText: 'View Projects',
       href: '/projects',
     },
@@ -143,7 +143,7 @@ export default function DashboardPage() {
       description: 'Simulates spoken domain interview questions with scored feedback and rewrites.',
       dataLine: (interviews || []).length > 0
         ? `${interviews.length} practice sessions completed`
-        : '0 sessions scored • Ready for first practice',
+        : 'Ready for first practice',
       ctaText: 'Practice Interview',
       href: '/mock-interview',
     },
@@ -154,7 +154,7 @@ export default function DashboardPage() {
       description: 'Monitors completed study hours, task milestones, and adapts your schedule.',
       dataLine: (learningPlan?.weeks || []).length > 0
         ? `${(learningPlan.weeks || []).reduce((acc, w) => acc + (w.hoursNeeded || 10), 0)} planned study hours across ${totalTasks} tasks`
-        : '0 study hours logged • Track weekly pace',
+        : 'Track weekly study pace',
       ctaText: 'View Progress',
       href: '/progress',
     },
@@ -165,7 +165,7 @@ export default function DashboardPage() {
       description: 'Organizes submitted roles, recruiter contacts, and tracks response rates.',
       dataLine: applications.length > 0
         ? `${applications.length} applications logged (${applications.filter(a => a.status === 'Screen' || a.status === 'Interview' || a.status === 'Offer').length} responses)`
-        : '0 applications logged • Start tracking pipeline',
+        : 'Start tracking pipeline',
       ctaText: 'Track Applications',
       href: '/applications',
     },
@@ -225,16 +225,23 @@ export default function DashboardPage() {
 
             <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 shrink-0" />
 
-            <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 text-right">
-              <div className="flex items-center justify-end gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
-                <span>●</span>
-                <span><strong className="text-slate-900 dark:text-white">{matchedSkills.length}</strong> Skills Matched</span>
+            {jobPostings.length === 0 ? (
+              <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1 text-right">
+                <div className="font-medium text-slate-700 dark:text-slate-300">Awaiting job postings</div>
+                <div>Add 1+ target role to score</div>
               </div>
-              <div className="flex items-center justify-end gap-1.5 font-medium text-rose-700 dark:text-rose-400">
-                <span>▲</span>
-                <span><strong className="text-slate-900 dark:text-white">{criticalGaps.length}</strong> Gaps</span>
+            ) : (
+              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 text-right">
+                <div className="flex items-center justify-end gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                  <span>●</span>
+                  <span><strong className="text-slate-900 dark:text-white">{matchedSkills.length}</strong> Skills Matched</span>
+                </div>
+                <div className="flex items-center justify-end gap-1.5 font-medium text-rose-700 dark:text-rose-400">
+                  <span>▲</span>
+                  <span><strong className="text-slate-900 dark:text-white">{criticalGaps.length}</strong> Gaps</span>
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
         </div>
@@ -315,7 +322,7 @@ export default function DashboardPage() {
                   {/* A little data in one line for the user */}
                   <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-200">
                     <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
-                    <span className="truncate">{fn.dataLine}</span>
+                    <span className="line-clamp-2 leading-snug" title={fn.dataLine}>{fn.dataLine}</span>
                   </div>
                 </div>
 

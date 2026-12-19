@@ -10,6 +10,7 @@ import {
   signOut as firebaseSignOut,
 } from 'firebase/auth';
 import { auth, googleProvider, isFirebaseConfigured } from '@/lib/firebase';
+import { clearAllUserState } from '@/lib/storage';
 
 interface AuthContextType {
   user: User | null;
@@ -49,29 +50,33 @@ function createMockUser(customData?: { uid?: string; displayName?: string; email
   } as unknown as User;
 }
 
-function getInitialDemoState(): { user: User | null; loading: boolean } {
-  if (typeof window !== 'undefined') {
-    const raw = localStorage.getItem(DEMO_STORAGE_KEY);
-    if (raw) {
-      if (raw === 'true') {
-        return { user: createMockUser(), loading: false };
-      }
-      try {
-        const parsed = JSON.parse(raw);
-        return { user: createMockUser(parsed), loading: false };
-      } catch {
-        return { user: createMockUser(), loading: false };
-      }
-    }
-  }
-  return { user: null, loading: true };
-}
-
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(() => getInitialDemoState().user);
-  const [loading, setLoading] = useState<boolean>(() => getInitialDemoState().loading);
+  const [user, setUser] = useState<User | null>(null);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
+    let active = true;
+
+    // Hydrate demo auth asynchronously after mount to avoid SSR/client hydration mismatches
+    if (typeof window !== 'undefined') {
+      const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+      if (raw) {
+        Promise.resolve().then(() => {
+          if (!active) return;
+          if (raw === 'true') {
+            setUser(createMockUser());
+          } else {
+            try {
+              setUser(createMockUser(JSON.parse(raw)));
+            } catch {
+              setUser(createMockUser());
+            }
+          }
+          setLoading(false);
+        });
+      }
+    }
+
     // Check for redirect result if returning from a redirect flow
     getRedirectResult(auth).catch((error: unknown) => {
       console.warn('Redirect sign-in notice:', error);
@@ -85,7 +90,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
     });
 
-    return () => unsubscribe();
+    return () => {
+      active = false;
+      unsubscribe();
+    };
   }, []);
 
   const signInWithGoogle = async () => {
@@ -124,9 +132,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    const currentUid = user?.uid ?? null;
     if (typeof window !== 'undefined') {
       localStorage.removeItem(DEMO_STORAGE_KEY);
     }
+    clearAllUserState(currentUid);
     setUser(null);
     try {
       await firebaseSignOut(auth);

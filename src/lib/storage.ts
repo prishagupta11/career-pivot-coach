@@ -265,9 +265,29 @@ export function saveStoredState(state: AppState): void {
 
 export function resetToEmptyState(): AppState {
   if (typeof window === 'undefined') return INITIAL_EMPTY_STATE;
+  localStorage.removeItem(LEGACY_STORAGE_KEY);
   const empty = JSON.parse(JSON.stringify(INITIAL_EMPTY_STATE));
   saveStoredState(empty);
   return empty;
+}
+
+export function clearAllUserState(userId?: string | null): void {
+  if (debounceTimer) {
+    clearTimeout(debounceTimer);
+    debounceTimer = null;
+  }
+  pendingSave = null;
+
+  if (typeof window !== 'undefined') {
+    const targetUserId = userId !== undefined ? userId : activeUserId;
+    localStorage.removeItem(getUserStorageKey(targetUserId));
+    localStorage.removeItem(LEGACY_STORAGE_KEY);
+  }
+
+  activeUserId = null;
+  cachedRaw = null;
+  cachedState = null;
+  notifyStorageSubscribers();
 }
 
 // Keep plan adjustments to last 3 to safely prevent exceeding Firestore 1MB limit

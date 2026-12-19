@@ -29,6 +29,9 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   const [syncedUserId, setSyncedUserId] = useState<string | null>(null);
   const [showImportPrompt, setShowImportPrompt] = useState(false);
 
+  const effectiveSyncedUserId = user ? syncedUserId : null;
+  const effectiveShowImportPrompt = Boolean(user && showImportPrompt);
+
   // Sync state from Firestore whenever user signs in
   useEffect(() => {
     if (!user) {
@@ -83,10 +86,10 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
     }
 
     // When a user signs in and onboarding isn't completed, send them to /onboarding from every other page
-    if (user && syncedUserId === user.uid && !appState.onboarding?.completed && !isOnboardingPage && !isLoginPage) {
+    if (user && effectiveSyncedUserId === user.uid && !appState.onboarding?.completed && !isOnboardingPage && !isLoginPage) {
       router.replace('/onboarding');
     }
-  }, [user, authLoading, pathname, searchParams, router, isLoginPage, isOnboardingPage, appState.onboarding?.completed, syncedUserId]);
+  }, [user, authLoading, pathname, searchParams, router, isLoginPage, isOnboardingPage, appState.onboarding?.completed, effectiveSyncedUserId]);
 
   // While Firebase is checking auth state, show loading screen so nothing flashes
   if (authLoading) {
@@ -104,7 +107,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
   }
 
   // Don't render the app pages until the first load from Firestore has finished
-  const isWaitingForFirestore = Boolean(user && syncedUserId !== user.uid && !isLoginPage);
+  const isWaitingForFirestore = Boolean(user && effectiveSyncedUserId !== user.uid && !isLoginPage);
   if (isWaitingForFirestore) {
     return <LoadingScreen message="Loading..." />;
   }
@@ -132,7 +135,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
       )}
 
       {/* One-click Legacy Browser Data Import Modal */}
-      {showImportPrompt && user && (
+      {effectiveShowImportPrompt && user && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
           <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-start gap-4">
