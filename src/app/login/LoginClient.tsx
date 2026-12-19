@@ -15,6 +15,8 @@ import {
   UserCheck,
   Info
 } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
+import { ReadinessRing } from '@/components/charts/PivotCharts';
 
 export default function LoginClient() {
   const { user, isConfigured, signInWithGoogle, signInWithDemo } = useAuth();
@@ -68,46 +70,67 @@ export default function LoginClient() {
   ];
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-4 sm:px-6 lg:px-8 py-12 transition-colors">
+    <div className="min-h-screen relative flex items-center justify-center bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] px-4 sm:px-6 lg:px-8 py-12 transition-colors">
+      <div className="absolute top-4 right-4 sm:top-6 sm:right-8">
+        <ThemeToggle />
+      </div>
       <div className="max-w-6xl w-full grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
         
-        {/* LEFT COLUMN: Product Pitch & 3 Core Capabilities from PROBLEM_BRIEF.md */}
-        <div className="lg:col-span-7 space-y-8">
+        {/* LEFT COLUMN: Product Pitch & 3 Core Capabilities */}
+        <div className="lg:col-span-7 space-y-6">
           
           {/* Logo & Headline */}
-          <div className="space-y-4">
+          <div className="space-y-3">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shadow-md">
-                <Compass className="w-6 h-6 text-white" />
+              <div className="w-11 h-11 rounded-2xl bg-[#2563EB] dark:bg-[#06B6D4] text-white dark:text-[#0B1120] flex items-center justify-center shadow-sm">
+                <Compass className="w-6 h-6" />
               </div>
-              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-tight text-[#0F172A] dark:text-[#F1F5F9]">
                 Career Pivot Coach
               </h1>
             </div>
 
-            <p className="text-base sm:text-lg text-slate-600 dark:text-slate-300 leading-relaxed max-w-xl">
+            <p className="text-base sm:text-lg text-[#475569] dark:text-[#94A3B8] leading-relaxed max-w-xl">
               Practical tools for career switchers pivoting into tech and analytics.
             </p>
           </div>
 
-          {/* Three Bullets from PROBLEM_BRIEF.md */}
-          <div className="space-y-4">
+          {/* Visual Snapshot Preview */}
+          <div className="p-4 rounded-xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+              <ReadinessRing percentage={78} size={64} strokeWidth={6} />
+              <div>
+                <div className="text-xs font-semibold uppercase tracking-wider text-[#2563EB] dark:text-[#06B6D4]">
+                  Visual Pivot Telemetry
+                </div>
+                <div className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] mt-0.5">
+                  Readiness Score, Skill-Gap Radar &amp; Study Velocity
+                </div>
+                <div className="text-xs text-[#475569] dark:text-[#94A3B8] mt-0.5">
+                  Track real job-market fit instead of guessing what to learn next.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Three Bullets */}
+          <div className="space-y-3">
             {bullets.map((bullet) => {
               const Icon = bullet.icon;
               return (
                 <div
                   key={bullet.title}
-                  className="flex items-start gap-4 p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800/80 shadow-xs hover:border-indigo-200 dark:hover:border-indigo-900/60 transition-colors"
+                  className="flex items-start gap-4 p-4 rounded-xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] hover:border-[#2563EB]/40 dark:hover:border-[#06B6D4]/40 transition-colors"
                 >
-                  <div className="w-10 h-10 rounded-lg bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-900">
+                  <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] dark:bg-[#06B6D4]/15 text-[#2563EB] dark:text-[#06B6D4] flex items-center justify-center shrink-0 border border-[#DBEAFE] dark:border-[#06B6D4]/30">
                     <Icon className="w-5 h-5 shrink-0" />
                   </div>
                   <div className="space-y-1">
-                    <h2 className="text-sm font-semibold text-slate-900 dark:text-white flex items-center gap-1.5">
+                    <h2 className="text-sm font-semibold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
                       <span>{bullet.title}</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-indigo-500 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#2563EB] dark:text-[#06B6D4] shrink-0 opacity-0 group-hover:opacity-100 transition-opacity" />
                     </h2>
-                    <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                    <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                       {bullet.description}
                     </p>
                   </div>
@@ -117,16 +140,16 @@ export default function LoginClient() {
           </div>
 
           {/* Target Audience Highlight */}
-          <div className="pt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-            <span className="font-semibold text-slate-700 dark:text-slate-300">Pivots:</span>
-            <span className="px-2.5 py-1 rounded-md bg-slate-200/60 dark:bg-slate-800 border border-slate-300/40 dark:border-slate-700/60">
+          <div className="pt-1 flex flex-wrap items-center gap-2 text-xs text-[#475569] dark:text-[#94A3B8]">
+            <span className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Pivots:</span>
+            <span className="px-2.5 py-1 rounded-md bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B]">
               Educators → Data / Analytics
             </span>
-            <span className="px-2.5 py-1 rounded-md bg-slate-200/60 dark:bg-slate-800 border border-slate-300/40 dark:border-slate-700/60">
-              Finance → Product & BizOps
+            <span className="px-2.5 py-1 rounded-md bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B]">
+              Finance → Product &amp; BizOps
             </span>
-            <span className="px-2.5 py-1 rounded-md bg-slate-200/60 dark:bg-slate-800 border border-slate-300/40 dark:border-slate-700/60">
-              Ops Leaders → PM & Tech
+            <span className="px-2.5 py-1 rounded-md bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B]">
+              Ops Leaders → PM &amp; Tech
             </span>
           </div>
 
@@ -134,14 +157,14 @@ export default function LoginClient() {
 
         {/* RIGHT COLUMN: Sign-in Card */}
         <div className="lg:col-span-5 flex justify-center">
-          <div className="w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xl space-y-6">
+          <div className="w-full max-w-md bg-white dark:bg-[#111827] rounded-2xl p-6 sm:p-8 border border-[#E2E8F0] dark:border-[#1E293B] shadow-sm space-y-6">
             
             <div className="space-y-1 text-center sm:text-left">
-              <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
                 Sign in
               </h2>
-              <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-                Continue with your Google account.
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8]">
+                Continue with Google or try the demo candidate workspace.
               </p>
             </div>
 
@@ -221,20 +244,20 @@ export default function LoginClient() {
               <button
                 type="button"
                 onClick={() => signInWithDemo()}
-                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/60 dark:bg-indigo-950/40 hover:bg-indigo-100/70 dark:hover:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 font-medium text-xs transition-colors cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#2563EB]/30 dark:border-[#06B6D4]/40 bg-[#EFF6FF] dark:bg-[#06B6D4]/10 hover:bg-[#DBEAFE] dark:hover:bg-[#06B6D4]/20 text-[#2563EB] dark:text-[#06B6D4] font-semibold text-xs transition-colors cursor-pointer"
               >
                 <UserCheck className="w-3.5 h-3.5 shrink-0" />
                 <span>Continue with Demo Candidate Account</span>
               </button>
 
-              <div className="flex items-center justify-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400 text-center pt-2">
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#475569] dark:text-[#94A3B8] text-center pt-2">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#0D9488] dark:text-[#34D399] shrink-0" />
                 <span>Protected by Firebase Authentication</span>
               </div>
             </div>
 
             {/* Subtle Divider & Note */}
-            <div className="border-t border-slate-200 dark:border-slate-800 pt-4 text-center">
+            <div className="border-t border-[#E2E8F0] dark:border-[#1E293B] pt-4 text-center">
               <p className="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">
                 By continuing, your progress and interview practice will be securely saved to your account.
               </p>

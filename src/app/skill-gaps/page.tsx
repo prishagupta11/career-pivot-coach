@@ -21,6 +21,7 @@ import { useAppState, saveStoredState } from '@/lib/storage';
 import { AppState, JobPosting, SkillGapItem, SkillGapMap } from '@/types';
 import AILoadingIndicator from '@/components/AILoadingIndicator';
 import EmptyState from '@/components/EmptyState';
+import { ReadinessRing, SkillRadarChart, HorizontalMetricBars } from '@/components/charts/PivotCharts';
 
 export default function SkillGapsPage() {
   const [state, setState] = useAppState();
@@ -155,7 +156,7 @@ export default function SkillGapsPage() {
             onClick={handleMapMyGaps}
             disabled={isAnalyzing || jobPostings.length === 0}
             type="button"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white dark:text-[#0B1120] bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#06B6D4] dark:hover:bg-[#0891B2] disabled:opacity-50 transition-all cursor-pointer shadow-xs"
           >
             {isAnalyzing && <RefreshCw size={14} className="animate-spin shrink-0" />}
             <span>Map skill gaps</span>
@@ -358,33 +359,72 @@ export default function SkillGapsPage() {
       ) : (
         <>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Match
-              </span>
-              <div className="text-3xl font-bold text-slate-900 dark:text-white mt-1">
-                {skillGapMap.overallMatchPercentage}%
+            <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-3">
+              <div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+                  Overall Match
+                </span>
+                <div className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1 tabular-nums">
+                  {skillGapMap.overallMatchPercentage}%
+                </div>
               </div>
+              <ReadinessRing percentage={skillGapMap.overallMatchPercentage || 0} size={64} strokeWidth={6} />
             </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B]">
               <span className="text-[11px] font-bold uppercase tracking-wider text-rose-600 dark:text-rose-400">
                 Missing Skills
               </span>
-              <div className="text-3xl font-bold text-rose-600 dark:text-rose-400 mt-1">
+              <div className="text-3xl font-bold text-rose-600 dark:text-rose-400 mt-1 tabular-nums">
                 {criticalGapsCount}
               </div>
             </div>
 
-            <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
+            <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B]">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#0D9488] dark:text-[#34D399]">
                 Matched Skills
               </span>
-              <div className="text-3xl font-bold text-emerald-600 dark:text-emerald-400 mt-1">
+              <div className="text-3xl font-bold text-[#0D9488] dark:text-[#34D399] mt-1 tabular-nums">
                 {matchedSkillsCount}
               </div>
             </div>
           </div>
+
+          {/* Visual Skill-Gap Radar & Breakdown */}
+          {skillsList.length >= 3 && (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B] space-y-2">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">Skill Demand Radar</h3>
+                  <div className="flex items-center gap-3 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                    <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-[#2563EB] dark:bg-[#06B6D4]" />You</span>
+                    <span className="inline-flex items-center gap-1"><span className="w-2.5 h-2.5 rounded-xs bg-[#94A3B8] dark:bg-[#A78BFA]" />Market</span>
+                  </div>
+                </div>
+                <SkillRadarChart
+                  axes={skillsList.slice(0, 6).map((s) => ({
+                    label: s.skillName,
+                    userValue: s.candidateHas ? 88 : s.matchStatus === 'partly' ? 52 : 20,
+                    targetValue: Math.max(55, Math.min(95, s.frequencyPercent || 80)),
+                  }))}
+                />
+              </div>
+
+              <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B] flex flex-col justify-between space-y-4">
+                <div>
+                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">Coverage Breakdown</h3>
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8]">Distribution across analyzed job requirements</p>
+                </div>
+                <HorizontalMetricBars
+                  items={[
+                    { label: 'Matched Skills', value: matchedSkillsCount, max: skillsList.length, tone: 'teal' },
+                    { label: 'Partial Match', value: skillsList.filter((s) => s.matchStatus === 'partly').length, max: skillsList.length, tone: 'primary' },
+                    { label: 'Critical Gaps', value: criticalGapsCount, max: skillsList.length, tone: 'accent' },
+                  ]}
+                />
+              </div>
+            </div>
+          )}
 
           {/* Results List */}
           <div className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4">

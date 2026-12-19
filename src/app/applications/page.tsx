@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useAppState, saveStoredState } from '@/lib/storage';
 import { ApplicationStatus, JobApplication, CompanySize, WorkLocation, ApplicationSource } from '@/types';
+import { HorizontalMetricBars, ReadinessRing } from '@/components/charts/PivotCharts';
 
 export default function ApplicationsPage() {
   const [state, setState] = useAppState();
@@ -113,7 +114,7 @@ export default function ApplicationsPage() {
         <button
           onClick={() => setIsAdding(!isAdding)}
           type="button"
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition-all cursor-pointer shadow-xs"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white dark:text-[#0B1120] bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#06B6D4] dark:hover:bg-[#0891B2] transition-all cursor-pointer shadow-xs"
         >
           <Plus size={14} className="shrink-0" />
           <span>{isAdding ? 'Close Form' : 'Log Application'}</span>
@@ -122,24 +123,45 @@ export default function ApplicationsPage() {
 
       {/* Metrics Row */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+        <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B]">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
             Total Applications
           </span>
-          <div className="text-3xl font-bold text-slate-900 dark:text-white mt-1">
+          <div className="text-3xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1 tabular-nums">
             {totalApplications}
           </div>
         </div>
 
-        <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs">
-          <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-            Response Rate
-          </span>
-          <div className="text-3xl font-bold text-slate-900 dark:text-white mt-1">
-            {overallResponseRate}% <span className="text-xs font-normal text-slate-400">({totalResponses} responses)</span>
+        <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-4">
+          <div>
+            <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+              Response Rate
+            </span>
+            <div className="text-3xl font-bold text-[#0F172A] dark:text-[#F1F5F9] mt-1 tabular-nums">
+              {overallResponseRate}% <span className="text-xs font-normal text-[#475569] dark:text-[#94A3B8]">({totalResponses} responses)</span>
+            </div>
           </div>
+          <ReadinessRing percentage={overallResponseRate} size={62} strokeWidth={6} />
         </div>
       </div>
+
+      {/* Hiring Funnel Visual */}
+      {totalApplications > 0 && (
+        <div className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
+          <div>
+            <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">Pipeline Funnel</h2>
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8]">Conversion across application stages</p>
+          </div>
+          <HorizontalMetricBars
+            items={[
+              { label: 'Applied', value: applications.filter(a => a.status === 'Applied').length, max: totalApplications, tone: 'primary' },
+              { label: 'Screen', value: applications.filter(a => a.status === 'Screen').length, max: totalApplications, tone: 'accent' },
+              { label: 'Interview', value: applications.filter(a => a.status === 'Interview').length, max: totalApplications, tone: 'primary' },
+              { label: 'Offer', value: applications.filter(a => a.status === 'Offer').length, max: totalApplications, tone: 'teal' },
+            ]}
+          />
+        </div>
+      )}
 
       {/* Next-Step Suggestions (At most 3 short suggestions in a simple list) */}
       <div className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">

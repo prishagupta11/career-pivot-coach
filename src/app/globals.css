@@ -2,10 +2,50 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --cpc-canvas: #F8FAFC;
+  --cpc-card: #FFFFFF;
+  --cpc-border: #E2E8F0;
+  --cpc-heading: #0F172A;
+  --cpc-body: #475569;
+  --cpc-primary: #2563EB;
+  --cpc-teal: #0D9488;
+  --cpc-benchmark: #94A3B8;
+  --cpc-accent: #2563EB;
+  --cpc-grid: #E2E8F0;
+}
+
+.dark {
+  --cpc-canvas: #0B1120;
+  --cpc-card: #111827;
+  --cpc-border: #1E293B;
+  --cpc-heading: #F1F5F9;
+  --cpc-body: #94A3B8;
+  --cpc-primary: #06B6D4;
+  --cpc-teal: #34D399;
+  --cpc-benchmark: #A78BFA;
+  --cpc-accent: #A78BFA;
+  --cpc-grid: #1E293B;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 antialiased;
+    background-color: var(--cpc-canvas);
+    color: var(--cpc-heading);
+    @apply antialiased;
   }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.dark .cpc-glow-cyan {
+  filter: drop-shadow(0 0 8px rgba(6, 182, 212, 0.35));
+}
+
+.dark .cpc-glow-mint {
+  filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.35));
 }
 
 /* Hard guard against unconstrained SVG icons across the app */

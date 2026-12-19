@@ -15,6 +15,7 @@ import { AppState, LearningPlan, PlanChangeItem, PlanAdjustmentRecord } from '@/
 import AILoadingIndicator from '@/components/AILoadingIndicator';
 import EmptyState from '@/components/EmptyState';
 import { apiFetch } from '@/lib/apiClient';
+import { WeeklyHoursChart, ReadinessRing } from '@/components/charts/PivotCharts';
 
 export default function ProgressPage() {
   const [state, setState] = useAppState();
@@ -223,7 +224,7 @@ export default function ProgressPage() {
             onClick={handleAdjustMyPlan}
             disabled={isAdjusting || !learningPlan?.weeks?.length || !profile?.targetRole}
             type="button"
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-50 transition-all cursor-pointer shadow-xs"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-xs font-bold text-white dark:text-[#0B1120] bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#06B6D4] dark:hover:bg-[#0891B2] disabled:opacity-50 transition-all cursor-pointer shadow-xs"
           >
             {isAdjusting && <RefreshCw size={14} className="animate-spin shrink-0" />}
             <span>Adjust my plan</span>
@@ -340,57 +341,81 @@ export default function ProgressPage() {
         <>
           {/* Key Metrics */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                 Tasks Completed
               </span>
-              <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {completedTasks} <span className="text-sm font-normal text-slate-400">/ {totalTasks}</span>
+              <div className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+                {completedTasks} <span className="text-sm font-normal text-[#94A3B8]">/ {totalTasks}</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-indigo-600 transition-all duration-300"
+                  className="h-full rounded-full bg-[#2563EB] dark:bg-[#06B6D4] transition-all duration-300"
                   style={{ width: `${tasksPercent}%` }}
                 />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
                   Hours Studied
                 </span>
                 <button
                   type="button"
                   onClick={() => setLoggedExtraHours(prev => prev + 1)}
-                  className="text-xs text-indigo-600 dark:text-indigo-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  className="text-xs font-semibold text-[#2563EB] dark:text-[#06B6D4] hover:underline flex items-center gap-1 cursor-pointer"
                 >
                   <PlusCircle size={13} />
                   <span>+1 hr</span>
                 </button>
               </div>
-              <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {totalHoursStudied} <span className="text-sm font-normal text-slate-400">/ {plannedHours} hrs</span>
+              <div className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+                {totalHoursStudied} <span className="text-sm font-normal text-[#94A3B8]">/ {plannedHours} hrs</span>
               </div>
-              <div className="w-full h-2 rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">
+              <div className="w-full h-2 rounded-full bg-[#E2E8F0] dark:bg-[#1E293B] overflow-hidden">
                 <div
-                  className="h-full rounded-full bg-emerald-500 transition-all duration-300"
+                  className="h-full rounded-full bg-[#0D9488] dark:bg-[#34D399] transition-all duration-300"
                   style={{ width: `${hoursProgressPercent}%` }}
                 />
               </div>
             </div>
 
-            <div className="p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs space-y-3">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Interview Score
-              </span>
-              <div className="text-2xl font-bold text-slate-900 dark:text-white">
-                {recentScore !== null ? `${recentScore} / ${maxInterviewScore}` : '—'}
+            <div className="p-5 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-3">
+              <div className="space-y-1">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#475569] dark:text-[#94A3B8]">
+                  Interview Score
+                </span>
+                <div className="text-2xl font-bold text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">
+                  {recentScore !== null ? `${recentScore} / ${maxInterviewScore}` : '—'}
+                </div>
+                <div className="text-xs text-[#475569] dark:text-[#94A3B8]">
+                  {interviews.length} attempts recorded
+                </div>
               </div>
-              <div className="text-xs text-slate-500">
-                {interviews.length} attempts recorded
+              <ReadinessRing percentage={tasksPercent} size={64} strokeWidth={6} label="Tasks" />
+            </div>
+          </div>
+
+          {/* Weekly Study Velocity Chart */}
+          <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">Weekly Study Velocity</h2>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">Planned vs. completed hours per week</p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-[#E2E8F0] dark:bg-[#1E293B]" />Planned</span>
+                <span className="inline-flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-xs bg-[#0D9488] dark:bg-[#34D399]" />Completed</span>
               </div>
             </div>
+            <WeeklyHoursChart
+              data={learningPlan.weeks.slice(0, 8).map((w, idx) => ({
+                label: `W${w.weekNumber || idx + 1}`,
+                planned: w.hoursNeeded || learningPlan.hoursPerWeek || 10,
+                completed: (w.tasks || []).reduce((sum, t) => sum + (t.completed ? (t.estimatedHours || 2) : 0), 0),
+              }))}
+            />
           </div>
 
           {/* Weekly Task Checklist */}

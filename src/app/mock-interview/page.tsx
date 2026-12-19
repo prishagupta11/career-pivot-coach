@@ -18,6 +18,7 @@ import { InterviewRecord, RubricCriterion } from '@/types';
 import AILoadingIndicator from '@/components/AILoadingIndicator';
 import EmptyState from '@/components/EmptyState';
 import { apiFetch } from '@/lib/apiClient';
+import { HorizontalMetricBars, ReadinessRing } from '@/components/charts/PivotCharts';
 
 interface QuestionItem {
   id: string;
@@ -461,13 +462,36 @@ export default function MockInterviewPage() {
                 </div>
               )}
 
-              <div className="flex items-center gap-2 bg-slate-900 dark:bg-slate-800 text-white px-4 py-2 rounded-xl">
-                <Trophy size={16} className="text-amber-400" />
-                <span className="text-lg font-bold">
+              <div className="flex items-center gap-2 bg-[#0F172A] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-white px-4 py-2 rounded-xl">
+                <Trophy size={16} className="text-[#0D9488] dark:text-[#34D399]" />
+                <span className="text-lg font-bold tabular-nums">
                   {activeRecordToDisplay.rubric.totalScore}
-                  <span className="text-xs text-slate-400"> / {activeRecordToDisplay.rubric.maxScore}</span>
+                  <span className="text-xs text-[#94A3B8]"> / {activeRecordToDisplay.rubric.maxScore}</span>
                 </span>
               </div>
+            </div>
+          </div>
+
+          {/* Visual Rubric Breakdown */}
+          <div className="p-4 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <div className="sm:col-span-3 flex justify-center">
+              <ReadinessRing
+                percentage={Math.round((activeRecordToDisplay.rubric.totalScore / (activeRecordToDisplay.rubric.maxScore || 25)) * 100)}
+                size={76}
+                strokeWidth={7}
+                label="Score"
+              />
+            </div>
+            <div className="sm:col-span-9">
+              <HorizontalMetricBars
+                items={[
+                  { label: 'Relevance', value: activeRecordToDisplay.rubric.relevance.score, max: 5, tone: 'primary' },
+                  { label: 'Structure', value: activeRecordToDisplay.rubric.structure.score, max: 5, tone: 'teal' },
+                  { label: 'Specific Examples', value: activeRecordToDisplay.rubric.specificExamples.score, max: 5, tone: 'primary' },
+                  { label: 'Technical Accuracy', value: activeRecordToDisplay.rubric.technicalAccuracy.score, max: 5, tone: 'accent' },
+                  { label: 'Clarity', value: activeRecordToDisplay.rubric.clarity.score, max: 5, tone: 'teal' },
+                ]}
+              />
             </div>
           </div>
 

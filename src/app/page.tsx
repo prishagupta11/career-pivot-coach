@@ -15,6 +15,11 @@ import {
 } from 'lucide-react';
 import { useAppState } from '@/lib/storage';
 import { useAuth } from '@/context/AuthContext';
+import {
+  ReadinessRing,
+  SkillRadarChart,
+  WeeklyHoursChart,
+} from '@/components/charts/PivotCharts';
 
 export default function DashboardPage() {
   const [state] = useAppState();
@@ -90,6 +95,23 @@ export default function DashboardPage() {
 
   const ActionIcon = nextAction.icon;
   const portfolioProjectsCount = learningPlan?.portfolioProjects?.length || 0;
+
+  const radarAxes = (skillGapMap?.skills || []).slice(0, 6).map((s) => ({
+    label: s.skillName,
+    userValue: s.candidateHas ? 88 : s.matchStatus === 'partly' ? 52 : 20,
+    targetValue: Math.max(55, Math.min(95, s.frequencyPercent || 80)),
+  }));
+
+  const weeklyHoursData = (learningPlan?.weeks || []).slice(0, 6).map((w, idx) => {
+    const planned = w.hoursNeeded || learningPlan?.hoursPerWeek || 10;
+    const tasks = w.tasks || [];
+    const doneHours = tasks.reduce((sum, t) => sum + (t.completed ? (t.estimatedHours || 2) : 0), 0);
+    return {
+      label: `W${w.weekNumber || idx + 1}`,
+      planned,
+      completed: doneHours,
+    };
+  });
 
   const functionsList = [
     {
@@ -177,34 +199,34 @@ export default function DashboardPage() {
       {/* 1. HERO TRANSITION BANNER */}
       <section 
         aria-label="Candidate Overview"
-        className="bg-white dark:bg-slate-900 rounded-2xl p-6 sm:p-8 border border-slate-200 dark:border-slate-800 shadow-xs transition-colors"
+        className="bg-white dark:bg-[#111827] rounded-2xl p-6 sm:p-8 border border-[#E2E8F0] dark:border-[#1E293B] shadow-2xs transition-colors"
       >
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
           
           <div className="lg:col-span-8 space-y-3">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-xs font-semibold">
-              <span className="w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8FAFC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#1E293B] text-xs font-semibold">
+              <span className="w-2 h-2 rounded-full bg-[#0D9488] dark:bg-[#34D399] shrink-0" />
               <span>Active Career Pivot</span>
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
               {candidateName}
             </h1>
 
             {/* Career Pivot Pathway */}
             <div className="flex flex-wrap items-center gap-2 pt-1 text-xs sm:text-sm">
-              <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-700">
+              <span className="px-3 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] font-medium border border-[#E2E8F0] dark:border-[#1E293B]">
                 {currentRoleDisplay}
               </span>
-              <ArrowRight size={16} className="w-4 h-4 shrink-0 text-slate-400 dark:text-slate-500" />
+              <ArrowRight size={16} className="w-4 h-4 shrink-0 text-[#94A3B8] dark:text-[#64748B]" />
               {profile.targetRole ? (
-                <span className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold border border-indigo-200/80 dark:border-indigo-800">
+                <span className="px-3 py-1.5 rounded-lg bg-[#EFF6FF] dark:bg-[#06B6D4]/15 text-[#2563EB] dark:text-[#06B6D4] font-semibold border border-[#DBEAFE] dark:border-[#06B6D4]/30">
                   {profile.targetRole}
                 </span>
               ) : (
                 <Link
                   href="/profile"
-                  className="px-3 py-1.5 rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 font-semibold border border-dashed border-indigo-300 dark:border-indigo-700 hover:border-indigo-500 transition-colors"
+                  className="px-3 py-1.5 rounded-lg bg-[#EFF6FF] dark:bg-[#06B6D4]/15 text-[#2563EB] dark:text-[#06B6D4] font-semibold border border-dashed border-[#2563EB]/50 dark:border-[#06B6D4]/50 hover:border-[#2563EB] transition-colors"
                 >
                   + Set Target Role
                 </Link>
@@ -212,33 +234,31 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* Right Side: Match KPI Card */}
-          <div className="lg:col-span-4 bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 rounded-2xl p-5 flex items-center justify-between gap-4">
-            <div>
-              <div className="text-3xl sm:text-4xl font-black text-slate-900 dark:text-white tracking-tight">
-                {jobPostings.length === 0 ? 'Pending' : `${skillGapMap.overallMatchPercentage || 0}%`}
-              </div>
-              <div className="text-[11px] uppercase tracking-wider text-slate-500 dark:text-slate-400 font-semibold mt-0.5">
-                {jobPostings.length === 0 ? 'Postings Needed' : 'Match Rate'}
-              </div>
-            </div>
+          {/* Right Side: Match KPI Card with Readiness Ring */}
+          <div className="lg:col-span-4 bg-[#F8FAFC] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] rounded-2xl p-5 flex items-center justify-between gap-4">
+            <ReadinessRing
+              percentage={jobPostings.length === 0 ? taskProgressPercent : (skillGapMap.overallMatchPercentage || 0)}
+              size={80}
+              strokeWidth={7}
+              label={jobPostings.length === 0 ? 'Plan Progress' : 'Match Rate'}
+            />
 
-            <div className="h-10 w-px bg-slate-200 dark:bg-slate-700 shrink-0" />
+            <div className="h-12 w-px bg-[#E2E8F0] dark:bg-[#1E293B] shrink-0" />
 
             {jobPostings.length === 0 ? (
-              <div className="text-xs text-slate-500 dark:text-slate-400 space-y-1 text-right">
-                <div className="font-medium text-slate-700 dark:text-slate-300">Awaiting job postings</div>
+              <div className="text-xs text-[#475569] dark:text-[#94A3B8] space-y-1 text-right">
+                <div className="font-semibold text-[#0F172A] dark:text-[#F1F5F9]">Awaiting job postings</div>
                 <div>Add 1+ target role to score</div>
               </div>
             ) : (
-              <div className="text-xs text-slate-600 dark:text-slate-300 space-y-1.5 text-right">
-                <div className="flex items-center justify-end gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+              <div className="text-xs text-[#475569] dark:text-[#94A3B8] space-y-1.5 text-right">
+                <div className="flex items-center justify-end gap-1.5 font-medium text-[#0D9488] dark:text-[#34D399]">
                   <span>●</span>
-                  <span><strong className="text-slate-900 dark:text-white">{matchedSkills.length}</strong> Skills Matched</span>
+                  <span><strong className="text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">{matchedSkills.length}</strong> Skills Matched</span>
                 </div>
-                <div className="flex items-center justify-end gap-1.5 font-medium text-rose-700 dark:text-rose-400">
+                <div className="flex items-center justify-end gap-1.5 font-medium text-rose-600 dark:text-rose-400">
                   <span>▲</span>
-                  <span><strong className="text-slate-900 dark:text-white">{criticalGaps.length}</strong> Gaps</span>
+                  <span><strong className="text-[#0F172A] dark:text-[#F1F5F9] tabular-nums">{criticalGaps.length}</strong> Critical Gaps</span>
                 </div>
               </div>
             )}
@@ -250,20 +270,20 @@ export default function DashboardPage() {
       {/* 2. NEXT BEST ACTION CARD */}
       <section 
         aria-label="Next Best Action"
-        className="p-5 sm:p-6 rounded-2xl bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-200/80 dark:border-indigo-900/60 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+        className="p-5 sm:p-6 rounded-2xl bg-[#EFF6FF]/70 dark:bg-[#111827] border border-[#BFDBFE] dark:border-[#06B6D4]/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
       >
         <div className="flex items-start gap-4">
-          <div className="w-11 h-11 rounded-2xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-xs">
+          <div className="w-11 h-11 rounded-2xl bg-[#2563EB] dark:bg-[#06B6D4] text-white dark:text-[#0B1120] flex items-center justify-center shrink-0 shadow-xs">
             <ActionIcon size={20} className="w-5 h-5" />
           </div>
           <div className="space-y-1">
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 text-[11px] font-bold">
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white dark:bg-[#06B6D4]/15 text-[#2563EB] dark:text-[#06B6D4] border border-[#DBEAFE] dark:border-[#06B6D4]/30 text-[11px] font-bold">
               <span>{nextAction.badge}</span>
             </div>
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">
+            <h2 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               {nextAction.title}
             </h2>
-            <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl leading-relaxed">
+            <p className="text-xs text-[#475569] dark:text-[#94A3B8] max-w-2xl leading-relaxed">
               {nextAction.description}
             </p>
           </div>
@@ -271,12 +291,65 @@ export default function DashboardPage() {
 
         <Link
           href={nextAction.ctaHref}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs shadow-xs transition-colors shrink-0 whitespace-nowrap cursor-pointer"
+          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#06B6D4] dark:hover:bg-[#0891B2] text-white dark:text-[#0B1120] font-bold text-xs shadow-xs transition-colors shrink-0 whitespace-nowrap cursor-pointer"
         >
           <span>{nextAction.ctaText}</span>
           <ArrowRight size={14} className="w-3.5 h-3.5" />
         </Link>
       </section>
+
+      {/* 2B. VISUAL TELEMETRY: RADAR & WEEKLY VELOCITY */}
+      {(radarAxes.length >= 3 || weeklyHoursData.length > 0) && (
+        <section aria-label="Visual Progress Analytics" className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <article className="bg-white dark:bg-[#111827] rounded-2xl p-5 sm:p-6 border border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">Skill-Gap Radar</h2>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">Your readiness vs. target job demand</p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#2563EB] dark:bg-[#06B6D4]" />You
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#94A3B8] dark:bg-[#A78BFA]" />Target
+                </span>
+              </div>
+            </div>
+            {radarAxes.length >= 3 ? (
+              <SkillRadarChart axes={radarAxes} />
+            ) : (
+              <div className="h-[220px] flex items-center justify-center text-xs text-[#475569] dark:text-[#94A3B8] border border-dashed border-[#E2E8F0] dark:border-[#1E293B] rounded-xl">
+                Run Skill Gap analysis with 3+ skills to view your radar chart.
+              </div>
+            )}
+          </article>
+
+          <article className="bg-white dark:bg-[#111827] rounded-2xl p-5 sm:p-6 border border-[#E2E8F0] dark:border-[#1E293B] space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">Weekly Study Velocity</h2>
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8]">Planned vs. completed hours per week</p>
+              </div>
+              <div className="flex items-center gap-3 text-[11px] text-[#475569] dark:text-[#94A3B8]">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#E2E8F0] dark:bg-[#1E293B]" />Planned
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-xs bg-[#0D9488] dark:bg-[#34D399]" />Completed
+                </span>
+              </div>
+            </div>
+            {weeklyHoursData.length > 0 ? (
+              <WeeklyHoursChart data={weeklyHoursData} />
+            ) : (
+              <div className="h-[195px] flex items-center justify-center text-xs text-[#475569] dark:text-[#94A3B8] border border-dashed border-[#E2E8F0] dark:border-[#1E293B] rounded-xl">
+                Generate a Learning Plan to track weekly study velocity.
+              </div>
+            )}
+          </article>
+        </section>
+      )}
 
       {/* 3. CORE FUNCTIONS & DATA TOOLKIT */}
       <section aria-label="Core Functions" className="space-y-4">
@@ -297,38 +370,38 @@ export default function DashboardPage() {
             return (
               <article
                 key={fn.title}
-                className="bg-white dark:bg-slate-900 rounded-2xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col justify-between h-full transition-colors hover:border-slate-300 dark:hover:border-slate-700"
+                className="bg-white dark:bg-[#111827] rounded-2xl p-5 border border-[#E2E8F0] dark:border-[#1E293B] flex flex-col justify-between h-full transition-colors hover:border-[#2563EB]/40 dark:hover:border-[#06B6D4]/40"
               >
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 flex items-center justify-center shrink-0">
+                      <div className="w-8 h-8 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#06B6D4] flex items-center justify-center shrink-0">
                         <Icon size={16} />
                       </div>
-                      <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                      <h3 className="text-sm font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                         {fn.title}
                       </h3>
                     </div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#F8FAFC] dark:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] border border-[#E2E8F0] dark:border-[#1E293B]">
                       {fn.category}
                     </span>
                   </div>
 
                   {/* One line about the function */}
-                  <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                     {fn.description}
                   </p>
 
                   {/* A little data in one line for the user */}
-                  <div className="pt-2.5 border-t border-slate-100 dark:border-slate-800 flex items-center gap-1.5 text-xs font-semibold text-slate-900 dark:text-slate-200">
-                    <span className="w-2 h-2 rounded-full bg-indigo-500 shrink-0" />
+                  <div className="pt-2.5 border-t border-[#E2E8F0] dark:border-[#1E293B] flex items-center gap-1.5 text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
+                    <span className="w-2 h-2 rounded-full bg-[#2563EB] dark:bg-[#06B6D4] shrink-0" />
                     <span className="line-clamp-2 leading-snug" title={fn.dataLine}>{fn.dataLine}</span>
                   </div>
                 </div>
 
                 <Link
                   href={fn.href}
-                  className="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300"
+                  className="mt-4 pt-3 border-t border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between text-xs font-semibold text-[#2563EB] dark:text-[#06B6D4] hover:opacity-80"
                 >
                   <span>{fn.ctaText}</span>
                   <ArrowRight size={14} className="w-3.5 h-3.5 shrink-0" />
@@ -345,12 +418,12 @@ export default function DashboardPage() {
         className="grid grid-cols-1 lg:grid-cols-2 gap-6"
       >
         {/* Left Card: Your Translated Skills */}
-        <article className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
+        <article className="bg-white dark:bg-[#111827] rounded-2xl p-6 border border-[#E2E8F0] dark:border-[#1E293B] space-y-4 transition-colors">
           <div className="flex items-center justify-between">
-            <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
               Translated Skills
             </h3>
-            <Link href="/profile" className="text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+            <Link href="/profile" className="text-xs font-semibold text-[#2563EB] dark:text-[#06B6D4] hover:underline">
               View All &rarr;
             </Link>
           </div>
@@ -360,27 +433,27 @@ export default function DashboardPage() {
               profile.transferableSkills.slice(0, 4).map((skill) => (
                 <div 
                   key={skill.id} 
-                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                  className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                 >
                   <div>
-                    <div className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-                      <CheckCircle2 size={14} className="w-3.5 h-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9] flex items-center gap-1.5">
+                      <CheckCircle2 size={14} className="w-3.5 h-3.5 shrink-0 text-[#0D9488] dark:text-[#34D399]" />
                       <span>{skill.translatedSkill}</span>
                     </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">
                       From: {skill.originalSkill}
                     </div>
                   </div>
 
-                  <span className="self-start sm:self-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/60 shrink-0">
+                  <span className="self-start sm:self-center px-2 py-0.5 rounded-md text-[10px] font-semibold bg-[#F0FDFA] text-[#0D9488] dark:bg-[#34D399]/10 dark:text-[#34D399] border border-[#CCFBF1] dark:border-[#34D399]/30 shrink-0">
                     {skill.category}
                   </span>
                 </div>
               ))
             ) : (
-              <div className="text-center py-6 px-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-center py-6 px-4 bg-[#F8FAFC] dark:bg-[#0B1120] rounded-xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] text-xs text-[#475569] dark:text-[#94A3B8]">
                 <p>No translated skills yet.</p>
-                <Link href="/profile" className="mt-2 inline-block font-semibold text-indigo-600 dark:text-indigo-400 hover:underline">
+                <Link href="/profile" className="mt-2 inline-block font-semibold text-[#2563EB] dark:text-[#06B6D4] hover:underline">
                   Add background in Profile &rarr;
                 </Link>
               </div>
@@ -389,15 +462,15 @@ export default function DashboardPage() {
         </article>
 
         {/* Right Card: Top Market Gaps */}
-        <article className="bg-white dark:bg-slate-900 rounded-2xl p-6 border border-slate-200 dark:border-slate-800 shadow-xs space-y-4 transition-colors">
+        <article className="bg-white dark:bg-[#111827] rounded-2xl p-6 border border-[#E2E8F0] dark:border-[#1E293B] space-y-4 transition-colors">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <AlertTriangle size={16} className="w-4 h-4 shrink-0 text-rose-500 dark:text-rose-400" />
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">
+              <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                 Missing Skills
               </h3>
             </div>
-            <Link href="/skill-gaps" className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+            <Link href="/skill-gaps" className="text-xs font-semibold text-[#2563EB] dark:text-[#06B6D4] hover:underline">
               View Skill Gaps &rarr;
             </Link>
           </div>
@@ -407,24 +480,24 @@ export default function DashboardPage() {
               criticalGaps.slice(0, 4).map((gap) => (
                 <div 
                   key={gap.id} 
-                  className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] flex items-center justify-between gap-3"
                 >
                   <div>
-                    <div className="text-xs font-bold text-slate-900 dark:text-white">{gap.skillName}</div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">{gap.reason || gap.recommendation}</div>
+                    <div className="text-xs font-bold text-[#0F172A] dark:text-[#F1F5F9]">{gap.skillName}</div>
+                    <div className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5">{gap.reason || gap.recommendation}</div>
                   </div>
 
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs text-rose-600 dark:text-rose-400 shrink-0 font-medium">
+                    <span className="text-xs text-rose-600 dark:text-rose-400 shrink-0 font-medium tabular-nums">
                       In {gap.frequencyPercent}% of postings
                     </span>
                   </div>
                 </div>
               ))
             ) : (
-              <div className="text-center py-6 px-4 bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-400">
+              <div className="text-center py-6 px-4 bg-[#F8FAFC] dark:bg-[#0B1120] rounded-xl border border-dashed border-[#E2E8F0] dark:border-[#1E293B] text-xs text-[#475569] dark:text-[#94A3B8]">
                 <p>No skill gaps identified yet.</p>
-                <Link href="/skill-gaps" className="mt-2 inline-block font-semibold text-rose-600 dark:text-rose-400 hover:underline">
+                <Link href="/skill-gaps" className="mt-2 inline-block font-semibold text-[#2563EB] dark:text-[#06B6D4] hover:underline">
                   Add target job postings &rarr;
                 </Link>
               </div>
@@ -436,36 +509,36 @@ export default function DashboardPage() {
       {/* 5. TARGET CAPSTONE PORTFOLIO PROJECT BANNER */}
       <section 
         aria-label="Target Capstone Project"
-        className="bg-slate-900 dark:bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-7 text-white shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors"
+        className="bg-white dark:bg-[#111827] border border-[#E2E8F0] dark:border-[#1E293B] rounded-2xl p-6 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors"
       >
         <div className="space-y-2 flex-1">
-          <div className="flex items-center gap-2 text-indigo-400 text-xs font-semibold">
+          <div className="flex items-center gap-2 text-[#2563EB] dark:text-[#06B6D4] text-xs font-semibold">
             <FolderGit2 size={16} className="w-4 h-4 shrink-0" />
             <span>Target Capstone Project</span>
           </div>
-          <h2 className="text-lg font-bold text-white tracking-tight">
+          <h2 className="text-lg font-bold text-[#0F172A] dark:text-[#F1F5F9] tracking-tight">
             {learningPlan.portfolioProject?.title || 'Target Capstone Portfolio Project'}
           </h2>
-          <p className="text-xs text-slate-300 leading-relaxed max-w-2xl">
+          <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed max-w-2xl">
             {learningPlan.portfolioProject?.tagline || 'Generate a learning plan to reveal your recommended capstone project.'}
           </p>
           
           <div className="flex flex-wrap gap-2 mt-3">
             {(learningPlan.portfolioProject?.demonstratedSkills && learningPlan.portfolioProject.demonstratedSkills.length > 0) ? (
               learningPlan.portfolioProject.demonstratedSkills.map((skill, idx) => (
-                <span key={idx} className="px-2.5 py-1 text-xs rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200">
+                <span key={idx} className="px-2.5 py-1 text-xs rounded-md bg-[#F8FAFC] dark:bg-[#0B1120] border border-[#E2E8F0] dark:border-[#1E293B] text-[#0F172A] dark:text-[#F1F5F9]">
                   {skill}
                 </span>
               ))
             ) : (
-              <span className="text-xs text-slate-400 italic">Generate a learning plan to view project milestones.</span>
+              <span className="text-xs text-[#94A3B8] italic">Generate a learning plan to view project milestones.</span>
             )}
           </div>
         </div>
 
         <Link
           href={learningPlan.weeks.length > 0 ? "/projects" : "/learning-plan"}
-          className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-white text-slate-900 hover:bg-slate-100 transition-colors shrink-0 shadow-xs flex items-center justify-center gap-1.5 self-start md:self-center whitespace-nowrap cursor-pointer"
+          className="px-5 py-2.5 rounded-xl text-xs font-semibold bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#06B6D4] dark:hover:bg-[#0891B2] text-white dark:text-[#0B1120] transition-colors shrink-0 shadow-xs flex items-center justify-center gap-1.5 self-start md:self-center whitespace-nowrap cursor-pointer"
         >
           <span>{learningPlan.weeks.length > 0 ? "View Project Details" : "Generate Learning Plan"}</span>
           <ArrowRight size={14} className="w-3.5 h-3.5 shrink-0" />
