@@ -13,6 +13,9 @@
   --cpc-benchmark: #94A3B8;
   --cpc-accent: #2563EB;
   --cpc-grid: #E2E8F0;
+  --cpc-scrollbar-track: #F1F5F9;
+  --cpc-scrollbar-thumb: #CBD5E1;
+  --cpc-scrollbar-thumb-hover: #94A3B8;
 }
 
 .dark {
@@ -26,6 +29,9 @@
   --cpc-benchmark: #A78BFA;
   --cpc-accent: #A78BFA;
   --cpc-grid: #1E293B;
+  --cpc-scrollbar-track: #0B1120;
+  --cpc-scrollbar-thumb: #334155;
+  --cpc-scrollbar-thumb-hover: #475569;
 }
 
 @layer base {
@@ -33,6 +39,21 @@
     background-color: var(--cpc-canvas);
     color: var(--cpc-heading);
     @apply antialiased;
+  }
+}
+
+@layer components {
+  .cpc-card {
+    background-color: var(--cpc-card);
+    border: 1px solid var(--cpc-border);
+    @apply rounded-2xl shadow-2xs transition-colors;
+  }
+
+  .cpc-input {
+    background-color: var(--cpc-canvas);
+    border: 1px solid var(--cpc-border);
+    color: var(--cpc-heading);
+    @apply rounded-xl px-3.5 py-2.5 text-sm transition-colors focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4];
   }
 }
 
@@ -46,6 +67,32 @@
 
 .dark .cpc-glow-mint {
   filter: drop-shadow(0 0 8px rgba(52, 211, 153, 0.35));
+}
+
+/* Clean theme-aware scrollbars for scrollable containers */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--cpc-scrollbar-thumb) var(--cpc-scrollbar-track);
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--cpc-scrollbar-track);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: var(--cpc-scrollbar-thumb);
+  border-radius: 9999px;
+  border: 1px solid var(--cpc-scrollbar-track);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--cpc-scrollbar-thumb-hover);
 }
 
 /* Hard guard against unconstrained SVG icons across the app */

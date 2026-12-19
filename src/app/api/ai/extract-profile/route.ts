@@ -56,14 +56,14 @@ export async function POST(req: Request) {
 Your goal is to parse a professional's background narrative, resume, and what they already know, and extract a tidy, structured profile while translating their past experience into the currency of their TARGET ROLE.
 
 CRITICAL INSTRUCTIONS:
-1. EXTRACT TIDY PROFILE:
-   - "currentRole": The candidate's past or current title (e.g., "Accountant", "Store Manager", "Project Coordinator"). If provided by user, refine or confirm it.
+1. EXTRACT TIDY PROFILE STRICTLY FROM THE CANDIDATE'S TEXT:
+   - "currentRole": The candidate's past or current title (e.g., "Accountant", "Senior Computer Science Teacher", "Project Coordinator"). If provided by user, refine or confirm it.
    - "targetRole": The role they are pivoting into. Leave empty ("") UNLESS it is explicitly specified by the user or explicitly stated in the resume/narrative (e.g. in an objective or summary). Do not invent or default to an unmentioned target role.
    - "yearsExperience": Estimate or extract total professional years (integer, e.g. 5).
-   - "skills": List 5-8 concrete skills demonstrated in their background or specified in what they already know.
-   - "tools": List 4-8 specific software, programming languages, platforms, or tools they used or know.
-   - "responsibilities": 3-5 structured, active-voice responsibilities from their background.
-   - "achievements": 2-4 quantifiable, impact-oriented achievements (highlight numbers, %, improvements).
+   - "skills": List 5-8 conceptual, domain, or soft competencies demonstrated or named in their background (e.g., Data Structures, Curriculum Design, Automation Scripting, Technical Mentorship, Stakeholder Communication). Do NOT include programming languages, frameworks, or software platforms here if they belong in "tools".
+   - "tools": List specific programming languages, frameworks, libraries, software, or platforms explicitly mentioned or directly used in their text (e.g., Python, C++, SQL, React, Figma, Tableau). Keep "skills" and "tools" strictly disjoint with zero duplicate items. Do NOT invent generic tools like "Microsoft Excel" or "Google Workspace" unless the text mentions them.
+   - "responsibilities": 3-5 structured, active-voice responsibilities grounded in their actual day-to-day lines or resume.
+   - "achievements": Quantifiable, impact-oriented achievements from their text (highlight numbers, %, improvements). Return [] if none are mentioned.
 
 2. SKILLS TRANSLATOR (MAPPING OLD EXPERIENCE TO TARGET ROLE CURRENCY):
    - Take the portions of old experience and map them into skills that matter in professional modern roles (or the target role if known).
@@ -105,58 +105,31 @@ Respond ONLY with this JSON schema:
   ]
 }`;
 
-    const fallbackGenerator = (): ExtractedProfilePayload => {
-      const sentences = finalCleanedSpeech
-        .split(/(?<=[.?!])\s+/)
-        .map((s: string) => s.trim())
-        .filter((s: string) => s.length > 15);
-
-      const resolvedCurrentRole = inputCurrentRole || "Professional";
-      const resolvedTargetRole = inputTargetRole || "";
-      const resolvedYears = Number(inputYearsExp) || 3;
-
-      return {
-        currentRole: resolvedCurrentRole,
-        targetRole: resolvedTargetRole,
-        yearsExperience: resolvedYears,
-        skills: [
-          "Operational Workflow Analysis",
-          "Process Optimization",
-          "Stakeholder Communication",
-          "Metric Benchmarking",
-          "Documentation & Reporting"
-        ],
-        tools: [
-          "Microsoft Excel",
-          "Google Workspace",
-          "Project Management Tools"
-        ],
-        responsibilities: [
-          `Executed core ${resolvedCurrentRole} responsibilities, standardizing workflows and reporting metrics`,
-          sentences[0] || 'Managed daily operations, tracking metrics and cohort performance',
-          sentences[1] || 'Collaborated with diverse stakeholders to communicate status and resolve operational challenges'
-        ],
-        achievements: sentences
-          .filter((s: string) => /\d+%|\$|\d+\s*(increase|decrease|growth|saving|reduction|improvement)/i.test(s))
-          .slice(0, 3),
-        transferableSkills: []
-      };
+    const validateExtractedProfile = (data: unknown): boolean => {
+      if (!data || typeof data !== 'object') return false;
+      const d = data as Record<string, unknown>;
+      return (
+        Array.isArray(d.skills) &&
+        Array.isArray(d.tools) &&
+        Array.isArray(d.responsibilities)
+      );
     };
 
     const result = await callGeminiStructured<ExtractedProfilePayload>({
       prompt,
       systemInstruction,
       schemaDescription: '{ "currentRole": "string", "targetRole": "string", "yearsExperience": 0, "skills": [], "tools": [], "responsibilities": [], "achievements": [], "transferableSkills": [] }',
-      fallbackGenerator
+      validate: validateExtractedProfile
     });
 
     if (!result.success) {
+      const status = result.error === 'GEMINI_API_KEY_MISSING' ? 503 : 502;
       return NextResponse.json(
         { 
-          error: result.error, 
-          friendlyMessage: result.friendlyMessage || 'Unable to extract profile narrative at this moment.' 
+          error: result.error || 'EXTRACTION_FAILED', 
+          friendlyMessage: result.friendlyMessage || 'Unable to extract profile narrative right now. Please check your Gemini API configuration and try again.' 
         },
-        { status: 500 }
+        { status }
       );
     }
 
@@ -181,13 +154,41 @@ Respond ONLY with this JSON schema:
       ? parsedYears
       : (!isNaN(fallbackYears) && fallbackYears >= 0 ? fallbackYears : 3);
 
+    const rawTools = Array.isArray(result.data.tools) ? result.data.tools : [];
+    const rawSkills = Array.isArray(result.data.skills) ? result.data.skills : [];
+
+    // Case-insensitive deduplication: keep tools unique, then exclude any tool from skills
+    const seenTools = new Set<string>();
+    const dedupedTools: string[] = [];
+    for (const item of rawTools) {
+      if (typeof item !== 'string') continue;
+      const trimmed = item.trim();
+      const key = trimmed.toLowerCase();
+      if (trimmed && !seenTools.has(key)) {
+        seenTools.add(key);
+        dedupedTools.push(trimmed);
+      }
+    }
+
+    const seenSkills = new Set<string>();
+    const dedupedSkills: string[] = [];
+    for (const item of rawSkills) {
+      if (typeof item !== 'string') continue;
+      const trimmed = item.trim();
+      const key = trimmed.toLowerCase();
+      if (trimmed && !seenTools.has(key) && !seenSkills.has(key)) {
+        seenSkills.add(key);
+        dedupedSkills.push(trimmed);
+      }
+    }
+
     return NextResponse.json({
       cleanedSpeech: finalCleanedSpeech,
       currentRole: safeCurrentRole,
       targetRole: safeTargetRole,
       yearsExperience: safeYearsExperience,
-      skills: Array.isArray(result.data.skills) ? result.data.skills : [],
-      tools: Array.isArray(result.data.tools) ? result.data.tools : [],
+      skills: dedupedSkills,
+      tools: dedupedTools,
       responsibilities: Array.isArray(result.data.responsibilities) ? result.data.responsibilities : [],
       achievements: Array.isArray(result.data.achievements) ? result.data.achievements : [],
       transferableSkills: skillsWithIds,

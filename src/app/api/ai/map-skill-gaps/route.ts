@@ -56,9 +56,16 @@ export async function POST(req: Request) {
       .join('\n\n');
 
     // Build candidate profile summary
+    const roleDetail = [
+      profile?.exactTitle || profile?.currentRole || 'Not specified',
+      profile?.roleCategory ? `Category: ${profile.roleCategory}` : '',
+      profile?.company ? `at ${profile.company}` : '',
+      profile?.industry ? `Industry: ${profile.industry}` : '',
+    ].filter(Boolean).join(' • ');
+
     const candidateSummary = `
 - Target Role: ${profile?.targetRole || 'Not specified'}
-- Current Role: ${profile?.currentRole || 'Not specified'} (${profile?.yearsExperience || 0} years experience)
+- Current Role: ${roleDetail} (${profile?.yearsExperience || 0} years experience)
 - Existing Known Skills: ${(profile?.skills || []).join(', ') || 'Not specified'}
 - Tools & Software: ${(profile?.tools || []).join(', ') || 'Not specified'}
 - Key Achievements: ${(profile?.achievements || []).join(' | ') || 'None provided'}

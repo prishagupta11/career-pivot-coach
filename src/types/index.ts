@@ -21,6 +21,9 @@ export interface UserPreferences {
 export interface UserProfile {
   fullName: string;
   currentRole: string;
+  roleCategory?: string;
+  exactTitle?: string;
+  company?: string;
   targetRole: string;
   industry?: string;
   yearsExperience: number | string;

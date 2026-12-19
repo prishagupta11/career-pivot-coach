@@ -99,9 +99,16 @@ CRITICAL INSTRUCTIONS:
 
 Return strictly valid JSON matching the requested schema.`;
 
+    const backgroundDetail = [
+      profile?.exactTitle || profile?.currentRole || 'Transitioning Professional',
+      profile?.roleCategory ? `Category: ${profile.roleCategory}` : '',
+      profile?.company ? `at ${profile.company}` : '',
+      profile?.industry ? `Industry: ${profile.industry}` : '',
+    ].filter(Boolean).join(' • ');
+
     const prompt = `CANDIDATE PIVOT CONTEXT:
 - Target Role: ${targetRole}
-- Current Background: ${profile?.currentRole || 'Teacher'} (${profile?.yearsExperience || 5} years)
+- Current Background: ${backgroundDetail} (${profile?.yearsExperience || 5} years)
 - Allocated Time: ${hoursPerWeek} hours per week across ${durationWeeks} weeks
 - Identified Market Skill Gaps (Biggest Gaps First):
 ${prioritizedGapNames.join('\n') || 'SQL, Tableau/Power BI, Python for Data Analysis'}

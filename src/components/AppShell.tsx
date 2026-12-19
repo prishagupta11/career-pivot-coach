@@ -136,23 +136,23 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
 
       {/* One-click Legacy Browser Data Import Modal */}
       {effectiveShowImportPrompt && user && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 backdrop-blur-xs p-4">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full p-6 sm:p-7 border border-slate-200 dark:border-slate-800 shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B1120]/70 backdrop-blur-xs p-4">
+          <div className="bg-white dark:bg-[#111827] rounded-2xl max-w-md w-full p-6 sm:p-7 border border-[#E2E8F0] dark:border-[#1E293B] shadow-2xl space-y-5 animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-start gap-4">
-              <div className="w-11 h-11 rounded-xl bg-indigo-50 dark:bg-indigo-950/80 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0 border border-indigo-100 dark:border-indigo-900">
+              <div className="w-11 h-11 rounded-xl bg-[#EFF6FF] dark:bg-[#06B6D4]/15 text-[#2563EB] dark:text-[#06B6D4] flex items-center justify-center shrink-0 border border-[#DBEAFE] dark:border-[#06B6D4]/30">
                 <Download className="w-5 h-5" />
               </div>
               <div className="space-y-1">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                <h3 className="text-base font-bold text-[#0F172A] dark:text-[#F1F5F9]">
                   Existing Browser Data Found
                 </h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
+                <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">
                   We detected unsynced career pivot data previously saved on this browser. Would you like to import it to your account?
                 </p>
               </div>
             </div>
 
-            <div className="bg-slate-50 dark:bg-slate-800/50 rounded-xl p-3 border border-slate-100 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-300">
+            <div className="bg-[#F8FAFC] dark:bg-[#0B1120] rounded-xl p-3 border border-[#E2E8F0] dark:border-[#1E293B] text-[11px] text-[#475569] dark:text-[#94A3B8]">
               Your saved progress will be linked to your account.
             </div>
 
@@ -163,7 +163,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                   importLegacyBrowserData(user.uid);
                   setShowImportPrompt(false);
                 }}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#2563EB] hover:bg-[#1D4ED8] dark:bg-[#06B6D4] dark:hover:bg-[#0891B2] text-white dark:text-[#0B1120] text-xs font-semibold shadow-xs transition-colors cursor-pointer"
               >
                 <span>Import data from this browser</span>
               </button>
@@ -173,7 +173,7 @@ function AppShellContent({ children }: { children: React.ReactNode }) {
                   declineLegacyImport(user.uid);
                   setShowImportPrompt(false);
                 }}
-                className="px-4 py-2.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 text-xs font-medium transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] hover:bg-[#F8FAFC] dark:hover:bg-[#0B1120] text-[#475569] dark:text-[#94A3B8] text-xs font-medium transition-colors cursor-pointer"
               >
                 Start fresh
               </button>

@@ -16,6 +16,19 @@ import {
   FileText
 } from 'lucide-react';
 import { getStoredState, saveStoredState } from '@/lib/storage';
+import {
+  CAREER_PIVOT_ROLES,
+  CURRENT_ROLES,
+  INDUSTRIES,
+  isPresetCurrentRole,
+  isPresetIndustry,
+  isPresetPivotRole,
+  isValidCurrentRole,
+  isValidExactTitle,
+  isValidIndustry,
+  isValidPivotRole,
+  isValidYearsOfExperience,
+} from '@/lib/pivotRoles';
 import { UserProfile } from '@/types';
 import AILoadingIndicator from '@/components/AILoadingIndicator';
 import Link from 'next/link';
@@ -34,6 +47,11 @@ export default function ProfilePage() {
   const [newSkillText, setNewSkillText] = useState('');
   const [newToolText, setNewToolText] = useState('');
   const [newAchievementText, setNewAchievementText] = useState('');
+
+  // Custom "Other" toggles for role/industry dropdowns
+  const [customTargetMode, setCustomTargetMode] = useState(false);
+  const [customCurrentMode, setCustomCurrentMode] = useState(false);
+  const [customIndustryMode, setCustomIndustryMode] = useState(false);
 
   // Reusable Hooks
   const { isUploading, uploadError, parseResumeFile } = useResumeUpload();
@@ -184,8 +202,50 @@ export default function ProfilePage() {
 
   const handleSaveAll = () => {
     if (!profile) return;
+    if (!isValidPivotRole(profile.targetRole)) {
+      setStatusMessage({
+        text: 'Please select a valid target pivot role from the dropdown before saving.',
+        type: 'error',
+      });
+      return;
+    }
+    if (!isValidCurrentRole(profile.roleCategory || profile.currentRole)) {
+      setStatusMessage({
+        text: 'Please select a valid role category from the dropdown before saving.',
+        type: 'error',
+      });
+      return;
+    }
+    if (!isValidExactTitle(profile.exactTitle)) {
+      setStatusMessage({
+        text: 'Exact Job Title must be at least 3 characters (letters, spaces, /, -, . only).',
+        type: 'error',
+      });
+      return;
+    }
+    if (!isValidIndustry(profile.industry)) {
+      setStatusMessage({
+        text: 'Please select a valid industry from the dropdown before saving.',
+        type: 'error',
+      });
+      return;
+    }
+    if (!isValidYearsOfExperience(profile.yearsExperience)) {
+      setStatusMessage({
+        text: 'Years of experience must be a whole number between 0 and 50.',
+        type: 'error',
+      });
+      return;
+    }
+    const resolvedCategory = (profile.roleCategory || profile.currentRole || '').trim();
+    const resolvedExactTitle = (profile.exactTitle || '').trim();
     const updated = {
       ...profile,
+      roleCategory: resolvedCategory,
+      exactTitle: resolvedExactTitle,
+      company: profile.company?.trim() || undefined,
+      currentRole: resolvedExactTitle || resolvedCategory,
+      yearsExperience: Number(profile.yearsExperience),
       lastUpdated: new Date().toISOString()
     };
     setProfile(updated);
@@ -462,66 +522,228 @@ export default function ProfilePage() {
         {/* 3-Column Inputs */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Target Role
+            <label htmlFor="profile-target-role" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+              Target Pivot Role
+            </label>
+            {(() => {
+              const showCustomTarget = customTargetMode || (Boolean(profile.targetRole?.trim()) && !isPresetPivotRole(profile.targetRole));
+              return (
+                <>
+                  <select
+                    id="profile-target-role"
+                    required
+                    value={showCustomTarget ? 'Other' : (isPresetPivotRole(profile.targetRole) ? profile.targetRole : '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'Other') {
+                        setCustomTargetMode(true);
+                        if (isPresetPivotRole(profile.targetRole) || profile.targetRole === 'Other') {
+                          setProfile({ ...profile, targetRole: '' });
+                        }
+                      } else {
+                        setCustomTargetMode(false);
+                        setProfile({ ...profile, targetRole: val });
+                      }
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors cursor-pointer"
+                  >
+                    <option value="" disabled className="bg-white text-[#475569] dark:bg-[#111827] dark:text-[#94A3B8]">
+                      Select a target pivot role...
+                    </option>
+                    {CAREER_PIVOT_ROLES.map((role) => (
+                      <option key={role} value={role} className="bg-white text-[#0F172A] dark:bg-[#111827] dark:text-[#F1F5F9]">
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                  {showCustomTarget && (
+                    <input
+                      type="text"
+                      value={profile.targetRole === 'Other' ? '' : profile.targetRole}
+                      onChange={(e) => setProfile({ ...profile, targetRole: e.target.value })}
+                      placeholder="Enter your target pivot role..."
+                      className="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors"
+                    />
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+          <div>
+            <label htmlFor="profile-current-role" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+              Role Category
+            </label>
+            {(() => {
+              const activeCategory = profile.roleCategory ?? profile.currentRole;
+              const showCustomCurrent = customCurrentMode || (Boolean(activeCategory?.trim()) && !isPresetCurrentRole(activeCategory));
+              return (
+                <>
+                  <select
+                    id="profile-current-role"
+                    required
+                    value={showCustomCurrent ? 'Other' : (isPresetCurrentRole(activeCategory) ? activeCategory : '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'Other') {
+                        setCustomCurrentMode(true);
+                        if (isPresetCurrentRole(activeCategory) || activeCategory === 'Other') {
+                          setProfile({ ...profile, roleCategory: '', currentRole: profile.exactTitle || '' });
+                        }
+                      } else {
+                        setCustomCurrentMode(false);
+                        setProfile({ ...profile, roleCategory: val, currentRole: profile.exactTitle || val });
+                      }
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors cursor-pointer"
+                  >
+                    <option value="" disabled className="bg-white text-[#475569] dark:bg-[#111827] dark:text-[#94A3B8]">
+                      Select your role category...
+                    </option>
+                    {CURRENT_ROLES.map((role) => (
+                      <option key={role} value={role} className="bg-white text-[#0F172A] dark:bg-[#111827] dark:text-[#F1F5F9]">
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                  {showCustomCurrent && (
+                    <input
+                      type="text"
+                      value={activeCategory === 'Other' ? '' : (activeCategory || '')}
+                      onChange={(e) => setProfile({ ...profile, roleCategory: e.target.value, currentRole: profile.exactTitle || e.target.value })}
+                      placeholder="Enter your role category..."
+                      className="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors"
+                    />
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+          <div>
+            <label htmlFor="profile-exact-title" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+              Exact Job Title / Position
             </label>
             <input
+              id="profile-exact-title"
               type="text"
-              value={profile.targetRole}
-              onChange={(e) => setProfile({ ...profile, targetRole: e.target.value })}
-              placeholder=""
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-slate-50/50 dark:bg-slate-800/40"
+              required
+              value={profile.exactTitle || ''}
+              onChange={(e) => setProfile({ ...profile, exactTitle: e.target.value, currentRole: e.target.value || profile.roleCategory || '' })}
+              placeholder="e.g. Senior Computer Science Teacher, Frontend Developer..."
+              className={`w-full px-3.5 py-2.5 rounded-xl border text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors ${
+                profile.exactTitle && !isValidExactTitle(profile.exactTitle)
+                  ? 'border-rose-400 dark:border-rose-500 focus:ring-rose-500/25'
+                  : 'border-[#E2E8F0] dark:border-[#1E293B] focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4]'
+              }`}
+            />
+            {profile.exactTitle && !isValidExactTitle(profile.exactTitle) && (
+              <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-1">
+                Use at least 3 characters (letters, spaces, /, -, . only).
+              </p>
+            )}
+          </div>
+
+          <div>
+            <label htmlFor="profile-company" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+              Company / Organization
+            </label>
+            <input
+              id="profile-company"
+              type="text"
+              value={profile.company || ''}
+              onChange={(e) => setProfile({ ...profile, company: e.target.value })}
+              placeholder="Optional — e.g. Infosys, Delhi Public School"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-              Current / Most Recent Role
-            </label>
-            <input
-              type="text"
-              value={profile.currentRole}
-              onChange={(e) => setProfile({ ...profile, currentRole: e.target.value })}
-              placeholder=""
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-slate-50/50 dark:bg-slate-800/40"
-            />
-          </div>
-
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label htmlFor="profile-industry" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
               Industry
             </label>
-            <input
-              type="text"
-              value={profile.industry || ''}
-              onChange={(e) => setProfile({ ...profile, industry: e.target.value })}
-              placeholder=""
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-slate-50/50 dark:bg-slate-800/40"
-            />
+            {(() => {
+              const showCustomIndustry = customIndustryMode || (Boolean(profile.industry?.trim()) && !isPresetIndustry(profile.industry));
+              return (
+                <>
+                  <select
+                    id="profile-industry"
+                    required
+                    value={showCustomIndustry ? 'Other' : (isPresetIndustry(profile.industry) ? (profile.industry || '') : '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'Other') {
+                        setCustomIndustryMode(true);
+                        if (isPresetIndustry(profile.industry) || profile.industry === 'Other') {
+                          setProfile({ ...profile, industry: '' });
+                        }
+                      } else {
+                        setCustomIndustryMode(false);
+                        setProfile({ ...profile, industry: val });
+                      }
+                    }}
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors cursor-pointer"
+                  >
+                    <option value="" disabled className="bg-white text-[#475569] dark:bg-[#111827] dark:text-[#94A3B8]">
+                      Select your industry...
+                    </option>
+                    {INDUSTRIES.map((ind) => (
+                      <option key={ind} value={ind} className="bg-white text-[#0F172A] dark:bg-[#111827] dark:text-[#F1F5F9]">
+                        {ind}
+                      </option>
+                    ))}
+                  </select>
+                  {showCustomIndustry && (
+                    <input
+                      type="text"
+                      value={profile.industry === 'Other' ? '' : (profile.industry || '')}
+                      onChange={(e) => setProfile({ ...profile, industry: e.target.value })}
+                      placeholder="Enter your industry..."
+                      className="mt-2 w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] bg-[#F8FAFC] dark:bg-[#0B1120] font-medium transition-colors"
+                    />
+                  )}
+                </>
+              );
+            })()}
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+            <label htmlFor="profile-years" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
               Years of Experience
             </label>
             <div className="flex items-center gap-2">
               <input
-                type="text"
-                inputMode="decimal"
+                id="profile-years"
+                type="number"
+                min={0}
+                max={50}
+                step={1}
+                inputMode="numeric"
                 value={profile.yearsExperience !== undefined && profile.yearsExperience !== null ? profile.yearsExperience : ''}
                 onChange={(e) => {
                   const val = e.target.value;
-                  if (val === '' || /^\d*\.?\d*$/.test(val)) {
-                    setProfile({ ...profile, yearsExperience: val === '' ? '' : (parseFloat(val) || val) });
+                  if (val === '') {
+                    setProfile({ ...profile, yearsExperience: '' });
+                  } else if (/^\d+$/.test(val)) {
+                    setProfile({ ...profile, yearsExperience: Number(val) });
                   }
                 }}
-                placeholder=""
-                className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 text-sm text-slate-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 bg-slate-50/50 dark:bg-slate-800/40 font-medium"
+                placeholder="0 - 50"
+                className={`w-full px-3.5 py-2.5 rounded-xl border text-sm text-[#0F172A] dark:text-[#F1F5F9] focus:outline-none focus:ring-2 bg-[#F8FAFC] dark:bg-[#0B1120] font-medium tabular-nums ${
+                  profile.yearsExperience !== undefined && profile.yearsExperience !== '' && !isValidYearsOfExperience(profile.yearsExperience)
+                    ? 'border-rose-400 dark:border-rose-500 focus:ring-rose-500/25'
+                    : 'border-[#E2E8F0] dark:border-[#1E293B] focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4]'
+                }`}
               />
-              <span className="text-xs font-semibold text-slate-500 dark:text-slate-400 select-none shrink-0">
+              <span className="text-xs font-semibold text-[#475569] dark:text-[#94A3B8] select-none shrink-0">
                 years
               </span>
             </div>
+            {profile.yearsExperience !== undefined && profile.yearsExperience !== '' && !isValidYearsOfExperience(profile.yearsExperience) && (
+              <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-1">
+                Enter a whole number between 0 and 50.
+              </p>
+            )}
           </div>
         </div>
 

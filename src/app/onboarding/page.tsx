@@ -11,6 +11,19 @@ import JobPostingInput from '@/components/JobPostingInput';
 import AILoadingIndicator from '@/components/AILoadingIndicator';
 import { apiFetch } from '@/lib/apiClient';
 import {
+  CAREER_PIVOT_ROLES,
+  CURRENT_ROLES,
+  INDUSTRIES,
+  isPresetCurrentRole,
+  isPresetIndustry,
+  isPresetPivotRole,
+  isValidCurrentRole,
+  isValidExactTitle,
+  isValidIndustry,
+  isValidPivotRole,
+  isValidYearsOfExperience,
+} from '@/lib/pivotRoles';
+import {
   Compass,
   ArrowRight,
   ArrowLeft,
@@ -63,7 +76,9 @@ export default function OnboardingPage() {
   const [fullName, setFullName] = useState(() => state?.profile?.fullName || user?.displayName || '');
 
   // Step 2: Background
-  const [currentRole, setCurrentRole] = useState(() => state?.profile?.currentRole || '');
+  const [currentRole, setCurrentRole] = useState(() => state?.profile?.roleCategory || state?.profile?.currentRole || '');
+  const [exactTitle, setExactTitle] = useState(() => state?.profile?.exactTitle || '');
+  const [company, setCompany] = useState(() => state?.profile?.company || '');
   const [industry, setIndustry] = useState(() => state?.profile?.industry || '');
   const [yearsExperience, setYearsExperience] = useState<string>(() => {
     const yr = state?.profile?.yearsExperience;
@@ -73,28 +88,60 @@ export default function OnboardingPage() {
     return '';
   });
 
+  const [isCustomCurrentRole, setIsCustomCurrentRole] = useState(() => {
+    const r = state?.profile?.roleCategory || state?.profile?.currentRole || '';
+    return r.trim().length > 0 && !isPresetCurrentRole(r);
+  });
+  const [isCustomIndustry, setIsCustomIndustry] = useState(() => {
+    const ind = state?.profile?.industry || '';
+    return ind.trim().length > 0 && !isPresetIndustry(ind);
+  });
+  const [yearsError, setYearsError] = useState<string | null>(null);
+
   const handleYearsChange = (val: string) => {
-    if (val === '' || /^\d*\.?\d*$/.test(val)) {
-      setYearsExperience(val);
+    if (val === '') {
+      setYearsExperience('');
+      setYearsError(null);
+      return;
+    }
+    // Reject negatives, decimals, or non-digits
+    if (!/^\d+$/.test(val)) {
+      setYearsError('Enter a whole number between 0 and 50.');
+      return;
+    }
+    setYearsExperience(val);
+    const num = Number(val);
+    if (num < 0 || num > 50) {
+      setYearsError('Years of experience must be between 0 and 50.');
+    } else {
+      setYearsError(null);
     }
   };
 
-  const parsedYears = parseFloat(yearsExperience);
-  const isYearsAbove50 = !isNaN(parsedYears) && parsedYears > 50;
+  const parsedYears = Number(yearsExperience);
   const isYearsEmpty = yearsExperience.trim() === '';
-  const isYearsValid = !isYearsEmpty && !isNaN(parsedYears) && parsedYears >= 0 && parsedYears <= 50;
+  const isYearsValid = isValidYearsOfExperience(yearsExperience);
+  const isYearsOutOfRange = !isYearsEmpty && (!isYearsValid || parsedYears > 50 || parsedYears < 0);
+
+  const isExactTitleEmpty = exactTitle.trim() === '';
+  const isExactTitleValid = isValidExactTitle(exactTitle);
 
   const isStep2Valid =
-    currentRole.trim().length > 0 &&
-    industry.trim().length > 0 &&
+    isValidCurrentRole(currentRole) &&
+    isExactTitleValid &&
+    isValidIndustry(industry) &&
     isYearsValid;
 
   // Step 3: Target Role & Timeline
   const [targetRole, setTargetRole] = useState(() => state?.profile?.targetRole || '');
+  const [isCustomTargetRole, setIsCustomTargetRole] = useState(() => {
+    const tr = state?.profile?.targetRole || '';
+    return tr.trim().length > 0 && !isPresetPivotRole(tr);
+  });
   const [targetTimeline, setTargetTimeline] = useState(() => state?.profile?.preferences?.targetTimeline || '3 - 6 months');
 
   const isStep3Valid =
-    targetRole.trim().length > 0 &&
+    isValidPivotRole(targetRole) &&
     targetTimeline.trim().length > 0;
 
   // Step 4: Resume or Manual Form
@@ -210,7 +257,10 @@ export default function OnboardingPage() {
       profile: {
         ...state.profile,
         fullName: fullName.trim(),
-        currentRole: currentRole.trim(),
+        roleCategory: currentRole.trim(),
+        exactTitle: exactTitle.trim(),
+        company: company.trim() || undefined,
+        currentRole: exactTitle.trim() || currentRole.trim(),
         industry: industry.trim(),
         targetRole: targetRole.trim(),
         yearsExperience: finalYears,
@@ -257,12 +307,16 @@ export default function OnboardingPage() {
         }
         return true;
       case 2:
-        if (!currentRole.trim()) {
-          setStepError('Please enter your current or most recent role.');
+        if (!isValidCurrentRole(currentRole)) {
+          setStepError('Please select your role category.');
           return false;
         }
-        if (!industry.trim()) {
-          setStepError('Please enter your industry.');
+        if (!isExactTitleValid) {
+          setStepError('Exact Job Title must be at least 3 characters (letters, spaces, /, -, . only).');
+          return false;
+        }
+        if (!isValidIndustry(industry)) {
+          setStepError('Please select your industry.');
           return false;
         }
         if (isYearsEmpty) {
@@ -270,13 +324,13 @@ export default function OnboardingPage() {
           return false;
         }
         if (!isYearsValid) {
-          setStepError('Please enter a value between 0 and 50 years.');
+          setStepError('Please enter a whole number between 0 and 50 years.');
           return false;
         }
         return true;
       case 3:
-        if (!targetRole.trim()) {
-          setStepError('Please enter your target role.');
+        if (!isValidPivotRole(targetRole)) {
+          setStepError('Please select a valid target pivot role from the dropdown.');
           return false;
         }
         if (!targetTimeline.trim()) {
@@ -344,16 +398,35 @@ export default function OnboardingPage() {
 
       setExtractedData(data);
 
-      if (data.skills && data.skills.length > 0) {
-        setSkills((prev) => Array.from(new Set([...prev, ...(data.skills || [])])));
-      }
+      const dedupeList = (items: string[], exclude = new Set<string>()) => {
+        const seen = new Set<string>(exclude);
+        const out: string[] = [];
+        for (const item of items) {
+          const trimmed = item.trim();
+          const key = trimmed.toLowerCase();
+          if (trimmed && !seen.has(key)) {
+            seen.add(key);
+            out.push(trimmed);
+          }
+        }
+        return out;
+      };
+
+      const nextTools = dedupeList([...tools, ...(data.tools || [])]);
+      const toolKeys = new Set(nextTools.map((t) => t.toLowerCase()));
+      const nextSkills = dedupeList([...skills, ...(data.skills || [])], toolKeys);
+
       if (data.tools && data.tools.length > 0) {
-        setTools((prev) => Array.from(new Set([...prev, ...(data.tools || [])])));
+        setTools(nextTools);
+      }
+      if (data.skills && data.skills.length > 0) {
+        setSkills(nextSkills);
       }
 
       setStoryReviewMode(true);
-    } catch {
-      setStepError('Something went wrong. Please try again.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.';
+      setStepError(msg);
     }
   };
 
@@ -402,7 +475,10 @@ export default function OnboardingPage() {
       currentState.profile = {
         ...currentState.profile,
         fullName: fullName.trim(),
-        currentRole: currentRole.trim(),
+        roleCategory: currentRole.trim(),
+        exactTitle: exactTitle.trim(),
+        company: company.trim() || undefined,
+        currentRole: exactTitle.trim() || currentRole.trim(),
         industry: industry.trim(),
         targetRole: targetRole.trim(),
         yearsExperience: finalYears,
@@ -615,58 +691,169 @@ export default function OnboardingPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Current or Most Recent Role
+                  <label htmlFor="onboarding-current-role" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+                    Role Category
+                  </label>
+                  <select
+                    id="onboarding-current-role"
+                    required
+                    value={isCustomCurrentRole ? 'Other' : (isPresetCurrentRole(currentRole) ? currentRole : '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'Other') {
+                        setIsCustomCurrentRole(true);
+                        if (isPresetCurrentRole(currentRole) || currentRole === 'Other') {
+                          setCurrentRole('');
+                        }
+                      } else {
+                        setIsCustomCurrentRole(false);
+                        setCurrentRole(val);
+                      }
+                      if (stepError) setStepError(null);
+                    }}
+                    className="w-full px-4 py-3 text-sm rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] font-medium transition-colors cursor-pointer"
+                  >
+                    <option value="" disabled className="bg-white text-[#475569] dark:bg-[#111827] dark:text-[#94A3B8]">
+                      Select your role category...
+                    </option>
+                    {CURRENT_ROLES.map((role) => (
+                      <option key={role} value={role} className="bg-white text-[#0F172A] dark:bg-[#111827] dark:text-[#F1F5F9]">
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                  {isCustomCurrentRole && (
+                    <input
+                      type="text"
+                      value={currentRole === 'Other' ? '' : currentRole}
+                      onChange={(e) => {
+                        setCurrentRole(e.target.value);
+                        if (stepError) setStepError(null);
+                      }}
+                      placeholder="Enter your role category..."
+                      className="mt-2.5 w-full px-4 py-3 text-sm rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] font-medium transition-colors"
+                    />
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="onboarding-exact-title" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+                    Exact Job Title / Position
                   </label>
                   <input
+                    id="onboarding-exact-title"
                     type="text"
-                    value={currentRole}
-                    onChange={(e) => setCurrentRole(e.target.value)}
-                    placeholder=""
-                    className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white outline-hidden focus:ring-2 focus:ring-indigo-500"
+                    required
+                    value={exactTitle}
+                    onChange={(e) => {
+                      setExactTitle(e.target.value);
+                      if (stepError) setStepError(null);
+                    }}
+                    placeholder="e.g. Senior Computer Science Teacher, Frontend Developer..."
+                    className={`w-full px-4 py-3 text-sm rounded-xl border bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 font-medium transition-colors ${
+                      !isExactTitleEmpty && !isExactTitleValid
+                        ? 'border-rose-400 dark:border-rose-500 focus:ring-rose-500/25'
+                        : 'border-[#E2E8F0] dark:border-[#1E293B] focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4]'
+                    }`}
+                  />
+                  {!isExactTitleEmpty && !isExactTitleValid && (
+                    <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-1.5">
+                      Use at least 3 characters (letters, spaces, /, -, . only).
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label htmlFor="onboarding-company" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+                    Company / Organization
+                  </label>
+                  <input
+                    id="onboarding-company"
+                    type="text"
+                    value={company}
+                    onChange={(e) => setCompany(e.target.value)}
+                    placeholder="Optional — e.g. Infosys, Delhi Public School"
+                    className="w-full px-4 py-3 text-sm rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] font-medium transition-colors"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label htmlFor="onboarding-industry" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
                     Industry
                   </label>
-                  <input
-                    type="text"
-                    value={industry}
-                    onChange={(e) => setIndustry(e.target.value)}
-                    placeholder=""
-                    className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white outline-hidden focus:ring-2 focus:ring-indigo-500"
-                  />
+                  <select
+                    id="onboarding-industry"
+                    required
+                    value={isCustomIndustry ? 'Other' : (isPresetIndustry(industry) ? industry : '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'Other') {
+                        setIsCustomIndustry(true);
+                        if (isPresetIndustry(industry) || industry === 'Other') {
+                          setIndustry('');
+                        }
+                      } else {
+                        setIsCustomIndustry(false);
+                        setIndustry(val);
+                      }
+                      if (stepError) setStepError(null);
+                    }}
+                    className="w-full px-4 py-3 text-sm rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] font-medium transition-colors cursor-pointer"
+                  >
+                    <option value="" disabled className="bg-white text-[#475569] dark:bg-[#111827] dark:text-[#94A3B8]">
+                      Select your industry...
+                    </option>
+                    {INDUSTRIES.map((ind) => (
+                      <option key={ind} value={ind} className="bg-white text-[#0F172A] dark:bg-[#111827] dark:text-[#F1F5F9]">
+                        {ind}
+                      </option>
+                    ))}
+                  </select>
+                  {isCustomIndustry && (
+                    <input
+                      type="text"
+                      value={industry === 'Other' ? '' : industry}
+                      onChange={(e) => {
+                        setIndustry(e.target.value);
+                        if (stepError) setStepError(null);
+                      }}
+                      placeholder="Enter your industry..."
+                      className="mt-2.5 w-full px-4 py-3 text-sm rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] font-medium transition-colors"
+                    />
+                  )}
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
+                  <label htmlFor="onboarding-years" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
                     Years of Experience
                   </label>
                   <div className="flex items-center gap-2 max-w-[220px]">
                     <div className="relative flex-1">
                       <input
-                        type="text"
-                        inputMode="decimal"
+                        id="onboarding-years"
+                        type="number"
+                        min={0}
+                        max={50}
+                        step={1}
+                        inputMode="numeric"
                         value={yearsExperience}
                         onChange={(e) => handleYearsChange(e.target.value)}
-                        placeholder=""
-                        className={`w-full px-4 py-3 text-sm rounded-xl border bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white outline-hidden focus:ring-2 font-medium ${
-                          isYearsAbove50
-                            ? 'border-rose-400 dark:border-rose-600 focus:ring-rose-500'
-                            : 'border-slate-200 dark:border-slate-700 focus:ring-indigo-500'
+                        placeholder="0 - 50"
+                        className={`w-full px-4 py-3 text-sm rounded-xl border bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 font-medium tabular-nums ${
+                          isYearsOutOfRange || yearsError
+                            ? 'border-rose-400 dark:border-rose-500 focus:ring-rose-500/25'
+                            : 'border-[#E2E8F0] dark:border-[#1E293B] focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4]'
                         }`}
                       />
                     </div>
-                    <span className="text-sm font-semibold text-slate-500 dark:text-slate-400 select-none">
+                    <span className="text-sm font-semibold text-[#475569] dark:text-[#94A3B8] select-none">
                       years
                     </span>
                   </div>
 
-                  {isYearsAbove50 && (
+                  {(isYearsOutOfRange || yearsError) && (
                     <p className="text-xs text-rose-600 dark:text-rose-400 font-medium mt-1.5">
-                      Please enter a value of 50 years or less.
+                      {yearsError || 'Please enter a whole number between 0 and 50 years.'}
                     </p>
                   )}
                 </div>
@@ -688,16 +875,49 @@ export default function OnboardingPage() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Target Role
+                  <label htmlFor="onboarding-target-role" className="block text-xs font-semibold text-[#475569] dark:text-[#94A3B8] mb-1.5">
+                    Target Pivot Role
                   </label>
-                  <input
-                    type="text"
-                    value={targetRole}
-                    onChange={(e) => setTargetRole(e.target.value)}
-                    placeholder=""
-                    className="w-full px-4 py-3 text-sm rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 text-slate-900 dark:text-white outline-hidden focus:ring-2 focus:ring-indigo-500 font-semibold"
-                  />
+                  <select
+                    id="onboarding-target-role"
+                    required
+                    value={isCustomTargetRole ? 'Other' : (isPresetPivotRole(targetRole) ? targetRole : '')}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      if (val === 'Other') {
+                        setIsCustomTargetRole(true);
+                        if (isPresetPivotRole(targetRole) || targetRole === 'Other') {
+                          setTargetRole('');
+                        }
+                      } else {
+                        setIsCustomTargetRole(false);
+                        setTargetRole(val);
+                      }
+                      if (stepError) setStepError(null);
+                    }}
+                    className="w-full px-4 py-3 text-sm rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] font-semibold transition-colors cursor-pointer"
+                  >
+                    <option value="" disabled className="bg-white text-[#475569] dark:bg-[#111827] dark:text-[#94A3B8]">
+                      Select a target pivot role...
+                    </option>
+                    {CAREER_PIVOT_ROLES.map((role) => (
+                      <option key={role} value={role} className="bg-white text-[#0F172A] dark:bg-[#111827] dark:text-[#F1F5F9]">
+                        {role}
+                      </option>
+                    ))}
+                  </select>
+                  {isCustomTargetRole && (
+                    <input
+                      type="text"
+                      value={targetRole === 'Other' ? '' : targetRole}
+                      onChange={(e) => {
+                        setTargetRole(e.target.value);
+                        if (stepError) setStepError(null);
+                      }}
+                      placeholder="Enter your target pivot role..."
+                      className="mt-2.5 w-full px-4 py-3 text-sm rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-[#F1F5F9] outline-hidden focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] font-semibold transition-colors"
+                    />
+                  )}
                 </div>
 
                 <div>

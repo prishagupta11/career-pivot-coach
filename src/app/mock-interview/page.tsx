@@ -36,6 +36,7 @@ export default function MockInterviewPage() {
   // Voice & Input states
   const [userAnswer, setUserAnswer] = useState<string>('');
   const [cleanedAnswer, setCleanedAnswer] = useState<string>('');
+  const [usedVoiceInput, setUsedVoiceInput] = useState<boolean>(false);
   const [isRecording, setIsRecording] = useState<boolean>(false);
   const [isScoring, setIsScoring] = useState<boolean>(false);
   const [isGeneratingQuestions, setIsGeneratingQuestions] = useState<boolean>(false);
@@ -67,6 +68,8 @@ export default function MockInterviewPage() {
           }
         }
         if (finalChunk.trim()) {
+          setCleanedAnswer('');
+          setUsedVoiceInput(true);
           setUserAnswer(prev => {
             const current = (prev || '').trim();
             const addition = finalChunk.trim();
@@ -106,23 +109,26 @@ export default function MockInterviewPage() {
 
   const defaultQuestions: QuestionItem[] = useMemo(() => {
     const role = state?.profile?.targetRole || 'Target Role';
+    const current = state?.profile?.currentRole || 'your previous role';
+    const topGap = weakestSkills[0] || 'core technical execution';
+    const secondGap = weakestSkills[1] || 'stakeholder communication';
     return [
       {
         id: 'q-default-1',
-        text: `Tell me about a time you solved a complex problem or improved a workflow relevant to ${role}.`,
-        type: 'behavioral',
-        targetSkill: 'Problem Solving',
-        contextWhy: 'Evaluates your structured thinking and past ownership.'
+        text: `Imagine it's your second week as a ${role} and leadership asks you to diagnose why a key metric dropped 18% overnight using ${topGap}. Walk me through your step-by-step investigation.`,
+        type: 'technical',
+        targetSkill: topGap,
+        contextWhy: `Tests realistic troubleshooting, prioritization, and applied ${topGap} under ambiguity.`
       },
       {
         id: 'q-default-2',
-        text: `Walk me through how you approach analyzing requirements and selecting tools for a project in ${role}.`,
-        type: 'technical',
-        targetSkill: 'Technical Execution',
-        contextWhy: 'Evaluates your technical depth and ability to explain workflows.'
+        text: `A non-technical stakeholder disagrees with your recommendation and wants to ship a shortcut that creates risk around ${secondGap}. Drawing on your background in ${current}, how do you handle the pushback?`,
+        type: 'behavioral',
+        targetSkill: secondGap,
+        contextWhy: `Evaluates executive presence, conflict resolution, and how your ${current} experience translates to ${role}.`
       }
     ];
-  }, [state?.profile?.targetRole]);
+  }, [state?.profile?.targetRole, state?.profile?.currentRole, weakestSkills]);
 
   const allQuestions = customQuestionList.length > 0 ? customQuestionList : defaultQuestions;
   const selectedQuestion = allQuestions[questionIndex % allQuestions.length] || allQuestions[0];
@@ -184,6 +190,7 @@ export default function MockInterviewPage() {
     setErrorMessage(null);
     setUserAnswer('');
     setCleanedAnswer('');
+    setUsedVoiceInput(false);
     setLatestEvaluation(null);
     setSelectedHistoricalRecord(null);
 
@@ -207,6 +214,9 @@ export default function MockInterviewPage() {
         body: JSON.stringify({
           targetRole: state.profile.targetRole,
           currentRole: state.profile.currentRole,
+          roleCategory: state.profile.roleCategory,
+          exactTitle: state.profile.exactTitle,
+          company: state.profile.company,
           weakestSkills: weakestSkills,
           type: 'all'
         })
@@ -232,17 +242,19 @@ export default function MockInterviewPage() {
 
   const handleScoreInterview = async () => {
     const rawText = userAnswer.trim();
-    if (!rawText && !cleanedAnswer.trim()) {
+    if (!rawText) {
       setErrorMessage('Please record or type your answer first.');
       return;
     }
 
     setIsScoring(true);
     setErrorMessage(null);
+    setSelectedHistoricalRecord(null);
+    setCleanedAnswer('');
 
     try {
-      let textForScoring = cleanedAnswer.trim();
-      if (!textForScoring) {
+      let textForScoring = rawText;
+      if (usedVoiceInput) {
         try {
           const cleanRes = await apiFetch('/api/ai/clean-speech', {
             method: 'POST',
@@ -255,9 +267,6 @@ export default function MockInterviewPage() {
           if (cleanRes.ok) {
             const cleanData = await cleanRes.json();
             textForScoring = cleanData.cleanText || cleanData.cleanedSpeech || rawText;
-            setCleanedAnswer(textForScoring);
-          } else {
-            textForScoring = rawText;
           }
         } catch {
           textForScoring = rawText;
@@ -279,8 +288,10 @@ export default function MockInterviewPage() {
         })
       });
 
-      if (!res.ok) throw new Error();
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(data.friendlyMessage || data.error || 'Unable to score your interview answer right now.');
+      }
 
       const previousScoreVal = previousAttempt?.rubric?.totalScore || (previousAttempt?.scores ? Math.round((previousAttempt.scores.totalScore / 20) * 25) : undefined);
       const newScoreVal = data.rubric.totalScore;
@@ -308,13 +319,15 @@ export default function MockInterviewPage() {
 
       setLatestEvaluation(newRecord);
       setSelectedHistoricalRecord(null);
+      setCleanedAnswer('');
+      setUsedVoiceInput(false);
 
       const updatedInterviews = [newRecord, ...state.interviews];
       const updatedState = { ...state, interviews: updatedInterviews };
       saveStoredState(updatedState);
       setState(updatedState);
-    } catch {
-      setErrorMessage('Something went wrong. Please try again.');
+    } catch (err) {
+      setErrorMessage(err instanceof Error && err.message ? err.message : 'Something went wrong. Please try again.');
     } finally {
       setIsScoring(false);
     }
@@ -415,9 +428,13 @@ export default function MockInterviewPage() {
             <textarea
               rows={5}
               value={userAnswer}
-              onChange={(e) => setUserAnswer(e.target.value)}
+              onChange={(e) => {
+                setUserAnswer(e.target.value);
+                setUsedVoiceInput(false);
+                if (cleanedAnswer) setCleanedAnswer('');
+              }}
               placeholder="Record your spoken response, or type here..."
-              className="w-full p-4 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 text-xs sm:text-sm text-slate-900 dark:text-white leading-relaxed focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500"
+              className="w-full p-4 rounded-xl border border-[#E2E8F0] dark:border-[#1E293B] bg-[#F8FAFC] dark:bg-[#0B1120] text-xs sm:text-sm text-[#0F172A] dark:text-[#F1F5F9] leading-relaxed focus:outline-none focus:ring-2 focus:ring-[#2563EB]/25 dark:focus:ring-[#06B6D4]/25 focus:border-[#2563EB] dark:focus:border-[#06B6D4] transition-colors"
             />
           </div>
         </div>
